@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Assign Accounts Report - Sri Vishnu Priya</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
@@ -52,6 +52,7 @@
         tbody tr:hover { background: rgba(255, 255, 255, 0.08); }
 
         .summary-table th { background: rgba(0, 210, 255, 0.15); color: #00d2ff; }
+        .grand-total-row td { font-weight: 700; background: rgba(46, 213, 115, 0.15); color: #2ed573; border-top: 2px solid rgba(46, 213, 115, 0.4); }
 
         .action-btns button { border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; transition: 0.3s; margin-right: 5px; }
         .btn-edit { background: rgba(0, 210, 255, 0.2); color: #00d2ff; }
@@ -70,8 +71,6 @@
             @page { margin: 8mm; size: A4; }
             body { background: #fff; color: #000; padding: 0; margin: 0; }
             .circle, .glass-panel#searchPanel, .back-btn, #editModal { display: none !important; }
-            
-            /* Items to hide in print */
             .hide-print { display: none !important; }
             
             .glass-panel { background: none; border: none; box-shadow: none; padding: 0; }
@@ -81,10 +80,9 @@
             table { border: 1px solid #000; background: transparent; margin-bottom: 8px !important; }
             th, td { border: 1px solid #000; color: #000; padding: 3px 5px !important; font-size: 10.5px !important; line-height: 1.1; }
             th { background: #e0e0e0 !important; color: #000; font-weight: bold; -webkit-print-color-adjust: exact; }
+            .grand-total-row td { background: #f0f0f0 !important; color: #000 !important; font-weight: bold !important; border-top: 2px solid #000 !important; -webkit-print-color-adjust: exact; }
             
-            .section-title { display: none; } /* Main title hidden, handled by header */
-            
-            /* Summary title formatting for print */
+            .section-title { display: none; }
             .summary-title { font-size: 11px !important; color: #000 !important; margin: 2px 0 2px 0 !important; font-weight: bold; text-decoration: underline;}
 
             .print-header { 
@@ -110,6 +108,18 @@
             
             <div class="form-row">
                 <div class="input-group">
+                    <label>Select Month & Year</label>
+                    <input type="month" id="reportMonth" required>
+                </div>
+                <div class="input-group">
+                    <label>Account Type</label>
+                    <select id="typeFilter">
+                        <option value="ALL">ALL (REGULAR & MATURED)</option>
+                        <option value="REGULAR">REGULAR ONLY</option>
+                        <option value="MATURED">MATURED ONLY</option>
+                    </select>
+                </div>
+                <div class="input-group">
                     <label>Select Branch</label>
                     <select id="branchSelect">
                         <option value="">Loading Branches...</option>
@@ -133,7 +143,7 @@
         <div class="glass-panel report-section" id="regularSection">
             <div class="print-header">
                 <div>Executive: <strong id="printExecReg"></strong></div>
-                <div><strong>ASSIGN ACCOUNTS</strong></div>
+                <div><strong>ASSIGN ACCOUNTS (<span id="printMonthReg"></span>)</strong></div>
                 <div><strong>REGULAR</strong></div>
             </div>
             
@@ -154,7 +164,6 @@
                 </table>
             </div>
 
-            <!-- Removed hide-print class so this shows on paper -->
             <div class="summary-title">REGULAR SUMMARY</div>
             <div style="overflow-x: auto;">
                 <table class="summary-table">
@@ -165,14 +174,14 @@
         </div>
 
         <!-- MATURED SECTION -->
-        <div class="glass-panel report-section page-break" id="maturedSection">
+        <div class="glass-panel report-section" id="maturedSection">
             <div class="print-header">
                 <div>Executive: <strong id="printExecMat"></strong></div>
-                <div><strong>ASSIGN ACCOUNTS</strong></div>
+                <div><strong>ASSIGN ACCOUNTS (<span id="printMonthMat"></span>)</strong></div>
                 <div><strong>MATURED</strong></div>
             </div>
             
-            <div class="section-title">Matured Accounts</div>
+            <div class="section-title" style="color: #f6d365;">Matured Accounts</div>
             <div style="overflow-x: auto;">
                 <table>
                     <thead>
@@ -190,7 +199,6 @@
                 </table>
             </div>
 
-            <!-- Removed hide-print class so this shows on paper -->
             <div class="summary-title">MATURED SUMMARY</div>
             <div style="overflow-x: auto;">
                 <table class="summary-table">
@@ -236,6 +244,17 @@
     </div>
 
     <script>
+        // Set Default Month (Current Month)
+        const now = new Date();
+        const currentMonthVal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        document.getElementById('reportMonth').value = currentMonthVal;
+
+        function formatMonthLabel(ym) {
+            if (!ym) return "";
+            const [y, m] = ym.split('-');
+            return `${m}/${y}`;
+        }
+
         const firebaseConfig = {
             apiKey: "AIzaSyAvjFcKKiu4OMmQckYXMTejdBJh9tC6TjM",
             authDomain: "sri-vishnu-priya-finance-c591f.firebaseapp.com",
@@ -280,13 +299,18 @@
         let loadedAccounts = {}; 
 
         function fetchReport() {
+            const monthVal = document.getElementById('reportMonth').value;
+            const typeFilter = document.getElementById('typeFilter').value;
             const branch = document.getElementById('branchSelect').value;
             const exec = document.getElementById('execSelect').value;
 
-            if(!branch || !exec) return alert("Please select both Branch and Executive!");
+            if(!monthVal || !branch || !exec) return alert("Please select Month, Branch, and Executive!");
 
             const searchBtn = document.getElementById('searchBtn');
             searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Searching...';
+
+            const monthLabel = formatMonthLabel(monthVal);
+            document.title = `${exec.toUpperCase()} - ASSIGN ACCOUNTS (${monthLabel})`;
 
             db.ref('assigned_accounts').once('value').then((snapshot) => {
                 const data = snapshot.val();
@@ -298,24 +322,35 @@
                 if(data) {
                     for(let key in data) {
                         let item = data[key];
-                        if(item.branch === branch && item.executive === exec) {
+                        // Filter by Branch, Executive, and Selected Month
+                        if(item.branch === branch && item.executive === exec && item.date && item.date.startsWith(monthVal)) {
                             item.firebaseKey = key;
                             loadedAccounts[key] = item; 
 
-                            if(item.type === 'REGULAR') regularAccounts.push(item);
-                            else if (item.type === 'MATURED') maturedAccounts.push(item);
+                            if(item.type === 'REGULAR' && (typeFilter === 'ALL' || typeFilter === 'REGULAR')) {
+                                regularAccounts.push(item);
+                            }
+                            else if (item.type === 'MATURED' && (typeFilter === 'ALL' || typeFilter === 'MATURED')) {
+                                maturedAccounts.push(item);
+                            }
                         }
                     }
                 }
 
+                const regSection = document.getElementById('regularSection');
+                const matSection = document.getElementById('maturedSection');
+
                 // Render REGULAR
                 if(regularAccounts.length > 0) {
-                    document.getElementById('regularSection').style.display = 'block';
+                    regSection.style.display = 'block';
                     document.getElementById('printExecReg').innerText = exec.toUpperCase();
+                    document.getElementById('printMonthReg').innerText = monthLabel;
                     
                     let rHtml = ''; let rSummaryData = {};
+                    let rGrandCount = 0; let rGrandAmount = 0;
 
                     regularAccounts.forEach((acc, i) => {
+                        let amtVal = parseFloat(acc.amount) || 0;
                         rHtml += `<tr>
                             <td>${i+1}</td>
                             <td>${acc.accountNumber}</td>
@@ -331,23 +366,37 @@
                         let insKey = acc.ins + " INS";
                         if(!rSummaryData[insKey]) rSummaryData[insKey] = { count: 0, amount: 0 };
                         rSummaryData[insKey].count += 1;
-                        rSummaryData[insKey].amount += parseFloat(acc.amount) || 0;
+                        rSummaryData[insKey].amount += amtVal;
+                        rGrandCount += 1;
+                        rGrandAmount += amtVal;
                     });
                     document.getElementById('regTableBody').innerHTML = rHtml;
 
                     let rSumHtml = '';
-                    for(let ins in rSummaryData) rSumHtml += `<tr><td>${ins}</td><td>${rSummaryData[ins].count}</td><td style="font-weight:bold;">${toPoints(rSummaryData[ins].amount)}</td></tr>`;
+                    for(let ins in rSummaryData) {
+                        rSumHtml += `<tr><td>${ins}</td><td>${rSummaryData[ins].count}</td><td style="font-weight:bold;">${toPoints(rSummaryData[ins].amount)}</td></tr>`;
+                    }
+                    rSumHtml += `<tr class="grand-total-row"><td>GRAND TOTAL</td><td>${rGrandCount}</td><td>${toPoints(rGrandAmount)}</td></tr>`;
                     document.getElementById('regSummaryBody').innerHTML = rSumHtml;
-                } else { document.getElementById('regularSection').style.display = 'none'; }
+                } else { 
+                    regSection.style.display = 'none'; 
+                }
 
                 // Render MATURED
                 if(maturedAccounts.length > 0) {
-                    document.getElementById('maturedSection').style.display = 'block';
+                    matSection.style.display = 'block';
+                    // Add page-break only if Regular section is also visible
+                    if (regularAccounts.length > 0) matSection.classList.add('page-break');
+                    else matSection.classList.remove('page-break');
+
                     document.getElementById('printExecMat').innerText = exec.toUpperCase();
+                    document.getElementById('printMonthMat').innerText = monthLabel;
                     
                     let mHtml = ''; let mSummaryData = {}; 
+                    let mGrandCount = 0; let mGrandAmount = 0;
 
                     maturedAccounts.forEach((acc, i) => {
+                        let amtVal = parseFloat(acc.amount) || 0;
                         mHtml += `<tr>
                             <td>${i+1}</td>
                             <td>${acc.accountNumber}</td>
@@ -364,20 +413,34 @@
                         let yearKey = acc.maturedYear;
                         if(!mSummaryData[yearKey]) mSummaryData[yearKey] = { count: 0, amount: 0 };
                         mSummaryData[yearKey].count += 1;
-                        mSummaryData[yearKey].amount += parseFloat(acc.amount) || 0;
+                        mSummaryData[yearKey].amount += amtVal;
+                        mGrandCount += 1;
+                        mGrandAmount += amtVal;
                     });
                     document.getElementById('matTableBody').innerHTML = mHtml;
 
                     let mSumHtml = '';
-                    for(let yr in mSummaryData) mSumHtml += `<tr><td>${yr}</td><td>${mSummaryData[yr].count}</td><td style="font-weight:bold; color:#f6d365;">${toPoints(mSummaryData[yr].amount)}</td></tr>`;
+                    for(let yr in mSummaryData) {
+                        mSumHtml += `<tr><td>${yr}</td><td>${mSummaryData[yr].count}</td><td style="font-weight:bold; color:#f6d365;">${toPoints(mSummaryData[yr].amount)}</td></tr>`;
+                    }
+                    mSumHtml += `<tr class="grand-total-row"><td>GRAND TOTAL</td><td>${mGrandCount}</td><td>${toPoints(mGrandAmount)}</td></tr>`;
                     document.getElementById('matSummaryBody').innerHTML = mSumHtml;
-                } else { document.getElementById('maturedSection').style.display = 'none'; }
+                } else { 
+                    matSection.style.display = 'none'; 
+                }
 
-                if(regularAccounts.length > 0 || maturedAccounts.length > 0) document.getElementById('printBtn').style.display = 'block';
-                else { document.getElementById('printBtn').style.display = 'none'; alert("No accounts found!"); }
+                if(regularAccounts.length > 0 || maturedAccounts.length > 0) {
+                    document.getElementById('printBtn').style.display = 'block';
+                } else { 
+                    document.getElementById('printBtn').style.display = 'none'; 
+                    alert(`No accounts found for ${exec} in ${monthLabel}!`); 
+                }
                 
                 searchBtn.innerHTML = '<i class="fas fa-search"></i> Search Data';
-            }).catch(error => { alert("Error: " + error.message); searchBtn.innerHTML = '<i class="fas fa-search"></i> Search Data'; });
+            }).catch(error => { 
+                alert("Error: " + error.message); 
+                searchBtn.innerHTML = '<i class="fas fa-search"></i> Search Data'; 
+            });
         }
 
         window.deleteAccount = function(key) {
