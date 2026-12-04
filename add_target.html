@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Target</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); min-height: 100vh; color: white; display: flex; flex-direction: column; align-items: center; padding: 25px 15px; }
+        
+        .circle { position: fixed; border-radius: 50%; background: linear-gradient(135deg, #00d2ff, #3a7bd5); filter: blur(80px); z-index: 0; }
+        .circle1 { width: 300px; height: 300px; top: -50px; left: -50px; opacity: 0.4; }
+        .circle2 { width: 400px; height: 400px; bottom: -100px; right: -50px; opacity: 0.3; }
+
+        .container { position: relative; z-index: 1; width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 20px; }
+        .glass-panel { background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.12); padding: 22px; border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25); }
+        
+        .header { display: flex; align-items: center; margin-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 12px; }
+        .back-btn { color: #00d2ff; font-size: 20px; text-decoration: none; margin-right: 15px; transition: 0.3s; }
+        .back-btn:hover { transform: translateX(-5px); }
+        .header h2 { font-size: 20px; font-weight: 600; }
+
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label { font-size: 11.5px; color: rgba(255,255,255,0.75); font-weight: 500; text-transform: uppercase; }
+        .input-group input, .input-group select { width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: #fff; outline: none; font-size: 14px; }
+        .input-group select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+        .input-group select option { background: #1f363d; color: white; }
+        .input-group input:focus, .input-group select:focus { border-color: #00d2ff; }
+
+        .btn-primary { width: 100%; padding: 12px; background: linear-gradient(135deg, #00d2ff, #3a7bd5); border: none; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 210, 255, 0.3); }
+
+        /* Assigned Accounts Summary Grid */
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        .acc-box { background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 15px; }
+        .acc-box-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 8px; margin-bottom: 12px; }
+        .acc-box-head h3 { font-size: 14px; font-weight: 600; color: #00d2ff; text-transform: uppercase; }
+        .acc-box.matured .acc-box-head h3 { color: #f6d365; }
+        .acc-badge { font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.1); padding: 3px 10px; border-radius: 6px; }
+        
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12.5px; }
+        th { color: rgba(255,255,255,0.7); text-transform: uppercase; font-size: 11px; background: rgba(255,255,255,0.05); }
+        .total-row td { font-weight: 700; color: #2ed573; border-top: 1.5px solid rgba(46,213,115,0.3); border-bottom: none; }
+        .empty-msg { font-size: 12.5px; color: rgba(255,255,255,0.5); text-align: center; padding: 15px 0; }
+
+        /* Target Entry Section */
+        .section-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        .section-bar h3 { font-size: 16px; font-weight: 600; color: #fff; }
+        .add-row-btn { background: rgba(46, 213, 115, 0.15); color: #2ed573; border: 1px solid rgba(46, 213, 115, 0.4); padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 6px; }
+        .add-row-btn:hover { background: #2ed573; color: #fff; }
+
+        .target-row-card { background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 16px; margin-bottom: 14px; position: relative; }
+        .target-row-grid { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr; gap: 12px; align-items: start; }
+        .remove-row-btn { position: absolute; top: 10px; right: 12px; background: rgba(255,107,107,0.15); color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3); width: 26px; height: 26px; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+        .remove-row-btn:hover { background: #ff6b6b; color: #fff; }
+        .lakhs-hint { font-size: 11px; color: #00d2ff; margin-top: 3px; font-weight: 500; }
+
+        .btn-save { width: 100%; padding: 13px; background: linear-gradient(135deg, #2ed573, #27ae60); border: none; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; margin-top: 6px; }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(46, 213, 115, 0.35); }
+
+        @media (max-width: 720px) {
+            .summary-grid { grid-template-columns: 1fr; }
+            .target-row-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="circle circle1"></div>
+    <div class="circle circle2"></div>
+
+    <div class="container">
+        
+        <!-- 1. FILTER & SEARCH PANEL -->
+        <div class="glass-panel">
+            <div class="header">
+                <a href="dashboard.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+                <h2>Add Monthly Target</h2>
+            </div>
+            
+            <div class="form-row">
+                <div class="input-group">
+                    <label>Select Month & Year</label>
+                    <input type="month" id="targetMonth" required>
+                </div>
+                <div class="input-group">
+                    <label>Select Branch</label>
+                    <select id="branchSelect" required>
+                        <option value="">Loading Branches...</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Select Employee</label>
+                    <select id="execSelect" required>
+                        <option value="">Select Branch First...</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="searchEmployeeAccounts()" class="btn-primary" id="searchBtn">
+                <i class="fas fa-search"></i> Search Assigned Accounts
+            </button>
+        </div>
+
+        <!-- 2. ASSIGNED ACCOUNTS PREVIEW (REGULAR & MATURED SEPARATE) -->
+        <div class="glass-panel" id="accountsPreviewPanel" style="display:none;">
+            <div class="section-bar" style="margin-bottom:10px;">
+                <h3>Assigned Accounts Summary — <span id="previewExecName" style="color:#00d2ff;"></span> (<span id="previewMonth"></span>)</h3>
+            </div>
+
+            <div class="summary-grid">
+                <!-- REGULAR BOX -->
+                <div class="acc-box regular">
+                    <div class="acc-box-head">
+                        <h3>Regular Accounts</h3>
+                        <span class="acc-badge" id="regTotalBadge">0 A/C</span>
+                    </div>
+                    <div id="regSummaryContent"></div>
+                </div>
+
+                <!-- MATURED BOX -->
+                <div class="acc-box matured">
+                    <div class="acc-box-head">
+                        <h3>Matured Accounts</h3>
+                        <span class="acc-badge" id="matTotalBadge">0 A/C</span>
+                    </div>
+                    <div id="matSummaryContent"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. TARGET ENTRY PANEL -->
+        <div class="glass-panel" id="targetEntryPanel" style="display:none;">
+            <div class="section-bar">
+                <h3>Set Monthly Targets</h3>
+                <button type="button" class="add-row-btn" onclick="addTargetRow()">
+                    <i class="fas fa-plus"></i> Add Regular / Matured
+                </button>
+            </div>
+
+            <div id="targetRowsContainer"></div>
+
+            <button type="button" class="btn-save" id="saveTargetBtn" onclick="saveTargets()">
+                <i class="fas fa-save"></i> Submit Targets
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const now = new Date();
+        const currentMonthVal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        document.getElementById('targetMonth').value = currentMonthVal;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvjFcKKiu4OMmQckYXMTejdBJh9tC6TjM",
+            authDomain: "sri-vishnu-priya-finance-c591f.firebaseapp.com",
+            databaseURL: "https://sri-vishnu-priya-finance-c591f-default-rtdb.firebaseio.com",
+            projectId: "sri-vishnu-priya-finance-c591f",
+            storageBucket: "sri-vishnu-priya-finance-c591f.firebasestorage.app",
+            messagingSenderId: "184676228358",
+            appId: "1:184676228358:web:c2b32b68debeeadadfd287"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function safeKey(str) {
+            return String(str || '').trim().toUpperCase().replace(/[.#$\[\]\/]/g, '_');
+        }
+
+        function toPoints(amount) {
+            let num = parseFloat(amount) || 0;
+            return (num / 100000).toFixed(2) + "/-";
+        }
+
+        function sortInsKeys(a, b) {
+            return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0);
+        }
+
+        // Load Branches
+        db.ref('branches').on('value', (snapshot) => {
+            const b = document.getElementById('branchSelect');
+            b.innerHTML = '<option value="">-- Select Branch --</option>';
+            const data = snapshot.val();
+            if (data) {
+                for (let k in data) b.innerHTML += `<option value="${data[k].branchName}">${data[k].branchName}</option>`;
+            }
+        });
+
+        // Load Executives by Branch
+        document.getElementById('branchSelect').addEventListener('change', function() {
+            const branch = this.value;
+            const e = document.getElementById('execSelect');
+            e.innerHTML = '<option value="">Loading...</option>';
+            db.ref('executives').once('value').then((snapshot) => {
+                e.innerHTML = '<option value="">-- Select Employee --</option>';
+                const data = snapshot.val();
+                if (data) {
+                    for (let k in data) {
+                        if (data[k].branch === branch) {
+                            e.innerHTML += `<option value="${data[k].name}">${data[k].name}</option>`;
+                        }
+                    }
+                }
+            });
+        });
+
+        let rowCounter = 0;
+
+        function addTargetRow(presetType = '', presetAmt = '', presetSeiz = '', presetRec = '') {
+            const container = document.getElementById('targetRowsContainer');
+            const existingRows = container.querySelectorAll('.target-row-card');
+            if (existingRows.length >= 2) {
+                return alert("Maximum 2 rows allowed (REGULAR & MATURED).");
+            }
+
+            // Smart default: if 1st row is REGULAR, 2nd defaults to MATURED
+            if (!presetType) {
+                const usedTypes = Array.from(container.querySelectorAll('.t-type')).map(el => el.value);
+                presetType = usedTypes.includes('REGULAR') ? 'MATURED' : 'REGULAR';
+            }
+
+            rowCounter++;
+            const id = rowCounter;
+            const showRemove = existingRows.length > 0 ? `<button type="button" class="remove-row-btn" onclick="removeRow(${id})" title="Remove"><i class="fas fa-times"></i></button>` : '';
+
+            const card = document.createElement('div');
+            card.className = 'target-row-card';
+            card.id = `targetRow_${id}`;
+            card.innerHTML = `
+                ${showRemove}
+                <div class="target-row-grid">
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Account Type</label>
+                        <select class="t-type" id="type_${id}">
+                            <option value="REGULAR" ${presetType === 'REGULAR' ? 'selected' : ''}>REGULAR</option>
+                            <option value="MATURED" ${presetType === 'MATURED' ? 'selected' : ''}>MATURED</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Amount Target (Rs.)</label>
+                        <input type="number" class="t-amt" id="amt_${id}" value="${presetAmt}" placeholder="Ex: 1000000" oninput="updateLakhsHint(${id})">
+                        <div class="lakhs-hint" id="hint_${id}">${presetAmt ? '= ' + toPoints(presetAmt) : '= 0.00/-'}</div>
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Seizing Target</label>
+                        <input type="number" class="t-seiz" id="seiz_${id}" value="${presetSeiz}" placeholder="Ex: 3" min="0">
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Receipts Target</label>
+                        <input type="number" class="t-rec" id="rec_${id}" value="${presetRec}" placeholder="Ex: 25" min="0">
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        }
+
+        function updateLakhsHint(id) {
+            const val = document.getElementById(`amt_${id}`).value;
+            document.getElementById(`hint_${id}`).innerText = '= ' + toPoints(val);
+        }
+
+        function removeRow(id) {
+            const el = document.getElementById(`targetRow_${id}`);
+            if (el) el.remove();
+        }
+
+        async function searchEmployeeAccounts() {
+            const monthVal = document.getElementById('targetMonth').value;
+            const branch = document.getElementById('branchSelect').value;
+            const exec = document.getElementById('execSelect').value;
+
+            if (!monthVal || !branch || !exec) {
+                return alert("Please select Month, Branch, and Employee!");
+            }
+
+            const btn = document.getElementById('searchBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+
+            const [y, m] = monthVal.split('-');
+            document.getElementById('previewExecName').innerText = exec.toUpperCase();
+            document.getElementById('previewMonth').innerText = `${m}/${y}`;
+
+            try {
+                // 1. Fetch Assigned Accounts
+                const accSnap = await db.ref('assigned_accounts').once('value');
+                const accData = accSnap.val();
+
+                let regSummary = {}, matSummary = {};
+                let regCount = 0, regAmt = 0;
+                let matCount = 0, matAmt = 0;
+
+                if (accData) {
+                    for (let k in accData) {
+                        let item = accData[k];
+                        if (item.branch === branch && item.executive === exec && item.date && item.date.startsWith(monthVal)) {
+                            let amt = parseFloat(item.amount) || 0;
+                            if (item.type === 'REGULAR') {
+                                let insKey = item.ins + ' INS';
+                                if (!regSummary[insKey]) regSummary[insKey] = { count: 0, amount: 0 };
+                                regSummary[insKey].count++;
+                                regSummary[insKey].amount += amt;
+                                regCount++;
+                                regAmt += amt;
+                            } else if (item.type === 'MATURED') {
+                                let yrKey = item.maturedYear || 'N/A';
+                                if (!matSummary[yrKey]) matSummary[yrKey] = { count: 0, amount: 0 };
+                                matSummary[yrKey].count++;
+                                matSummary[yrKey].amount += amt;
+                                matCount++;
+                                matAmt += amt;
+                            }
+                        }
+                    }
+                }
+
+                // Render Regular Box
+                document.getElementById('regTotalBadge').innerText = `${regCount} A/C`;
+                let regKeys = Object.keys(regSummary).sort(sortInsKeys);
+                if (regKeys.length > 0) {
+                    let html = `<table><thead><tr><th>INS</th><th>Accounts</th><th>Amount</th></tr></thead><tbody>`;
+                    regKeys.forEach(k => {
+                        html += `<tr><td>${k}</td><td>${regSummary[k].count}</td><td>${toPoints(regSummary[k].amount)}</td></tr>`;
+                    });
+                    html += `<tr class="total-row"><td>TOTAL</td><td>${regCount}</td><td>${toPoints(regAmt)}</td></tr></tbody></table>`;
+                    document.getElementById('regSummaryContent').innerHTML = html;
+                } else {
+                    document.getElementById('regSummaryContent').innerHTML = `<div class="empty-msg">No Regular accounts assigned</div>`;
+                }
+
+                // Render Matured Box
+                document.getElementById('matTotalBadge').innerText = `${matCount} A/C`;
+                let matKeys = Object.keys(matSummary).sort();
+                if (matKeys.length > 0) {
+                    let html = `<table><thead><tr><th>Year</th><th>Accounts</th><th>Amount</th></tr></thead><tbody>`;
+                    matKeys.forEach(k => {
+                        html += `<tr><td>${k}</td><td>${matSummary[k].count}</td><td>${toPoints(matSummary[k].amount)}</td></tr>`;
+                    });
+                    html += `<tr class="total-row"><td>TOTAL</td><td>${matCount}</td><td>${toPoints(matAmt)}</td></tr></tbody></table>`;
+                    document.getElementById('matSummaryContent').innerHTML = html;
+                } else {
+                    document.getElementById('matSummaryContent').innerHTML = `<div class="empty-msg">No Matured accounts assigned</div>`;
+                }
+
+                document.getElementById('accountsPreviewPanel').style.display = 'block';
+
+                // 2. Load Existing Targets (if any) for editing
+                const tPath = `monthly_targets/${monthVal}/${safeKey(branch)}/${safeKey(exec)}`;
+                const tSnap = await db.ref(tPath).once('value');
+                const existing = tSnap.val();
+
+                const container = document.getElementById('targetRowsContainer');
+                container.innerHTML = '';
+                rowCounter = 0;
+
+                if (existing && (existing.REGULAR || existing.MATURED)) {
+                    if (existing.REGULAR) {
+                        addTargetRow('REGULAR', existing.REGULAR.amountTarget, existing.REGULAR.seizingTarget, existing.REGULAR.receiptsTarget);
+                    }
+                    if (existing.MATURED) {
+                        addTargetRow('MATURED', existing.MATURED.amountTarget, existing.MATURED.seizingTarget, existing.MATURED.receiptsTarget);
+                    }
+                } else {
+                    addTargetRow('REGULAR');
+                }
+
+                document.getElementById('targetEntryPanel').style.display = 'block';
+                btn.innerHTML = '<i class="fas fa-search"></i> Search Assigned Accounts';
+
+            } catch (err) {
+                alert("Error: " + err.message);
+                btn.innerHTML = '<i class="fas fa-search"></i> Search Assigned Accounts';
+            }
+        }
+
+        async function saveTargets() {
+            const monthVal = document.getElementById('targetMonth').value;
+            const branch = document.getElementById('branchSelect').value;
+            const exec = document.getElementById('execSelect').value;
+
+            if (!monthVal || !branch || !exec) return alert("Select Month, Branch, and Employee!");
+
+            const cards = document.querySelectorAll('.target-row-card');
+            if (cards.length === 0) return alert("Please add at least one target row!");
+
+            let payload = {
+                month: monthVal,
+                branch: branch,
+                executive: exec,
+                updatedAt: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            let usedTypes = new Set();
+
+            for (let card of cards) {
+                const type = card.querySelector('.t-type').value;
+                const amt = parseFloat(card.querySelector('.t-amt').value) || 0;
+                const seiz = parseInt(card.querySelector('.t-seiz').value, 10) || 0;
+                const rec = parseInt(card.querySelector('.t-rec').value, 10) || 0;
+
+                if (usedTypes.has(type)) {
+                    return alert(`Duplicate ${type} row! Keep one REGULAR and one MATURED row.`);
+                }
+                usedTypes.add(type);
+
+                if (amt <= 0 && seiz <= 0 && rec <= 0) {
+                    return alert(`Please enter target values for ${type}!`);
+                }
+
+                payload[type] = {
+                    amountTarget: amt,
+                    seizingTarget: seiz,
+                    receiptsTarget: rec
+                };
+            }
+
+            const btn = document.getElementById('saveTargetBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            btn.disabled = true;
+
+            try {
+                const tPath = `monthly_targets/${monthVal}/${safeKey(branch)}/${safeKey(exec)}`;
+                await db.ref(tPath).set(payload);
+                alert(`Targets saved successfully for ${exec.toUpperCase()}!`);
+            } catch (err) {
+                alert("Error saving targets: " + err.message);
+            } finally {
+                btn.innerHTML = '<i class="fas fa-save"></i> Submit Targets';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
