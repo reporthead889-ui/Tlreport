@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Assign Accounts Report - Sri Vishnu Priya</title>
+    <title>Assign Accounts Report</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -64,40 +64,63 @@
         .modal-content { background: #1f363d; padding: 25px; border-radius: 15px; width: 90%; max-width: 400px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); border: 1px solid rgba(255,255,255,0.1); }
         .modal-content h3 { color: #00d2ff; margin-bottom: 20px; font-size: 18px; border-bottom: 1px dashed rgba(255,255,255,0.2); padding-bottom: 10px; }
 
-        /* Print-only elements hidden on screen */
         .print-only { display: none; }
 
-        /* ================= PREMIUM 1-PAGE PRINT STYLES ================= */
+        /* ================= ULTRA-CLEAN A4 PRINT STYLES ================= */
         @media print {
             @page { margin: 8mm; size: A4 portrait; }
-            body { background: #fff; color: #000; padding: 0; margin: 0; font-family: Arial, Helvetica, sans-serif; }
+            body { background: #fff; color: #0f172a; padding: 0; margin: 0; font-family: 'Segoe UI', Arial, sans-serif; }
             .circle, .glass-panel#searchPanel, .back-btn, #editModal, .screen-only, .hide-print { display: none !important; }
             .print-only { display: block !important; }
             
             .glass-panel { background: none; border: none; box-shadow: none; padding: 0; }
             .container { max-width: 100%; gap: 0; }
 
-            .print-company { text-align: center; font-size: 15px; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px; text-transform: uppercase; color: #000; }
+            /* Executive Header Bar (No Company Name) */
             .print-header { 
                 display: flex !important; justify-content: space-between; align-items: center; 
-                border-top: 2px solid #000; border-bottom: 2px solid #000; 
-                padding: 5px 4px; margin-bottom: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+                background: #f1f5f9 !important;
+                border-top: 2.5px solid #0f172a; border-bottom: 2px solid #0f172a; 
+                padding: 7px 10px; margin-bottom: 10px; font-size: 11.5px; color: #0f172a;
+                -webkit-print-color-adjust: exact; print-color-adjust: exact;
+            }
+            .print-exec { font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+            .print-title { font-size: 13px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; }
+            .print-badge { 
+                border: 1.5px solid #0f172a; background: #fff !important; color: #0f172a;
+                padding: 2px 10px; border-radius: 3px; font-weight: 800; font-size: 10.5px; letter-spacing: 0.5px;
+                -webkit-print-color-adjust: exact; print-color-adjust: exact;
             }
 
-            /* 2-Column Side-by-Side Grid for Accounts */
-            .print-two-col { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; margin-bottom: 12px; }
+            /* 2-Column Side-by-Side Grid */
+            .print-two-col { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; margin-bottom: 12px; }
             
-            table { width: 100%; border-collapse: collapse; border: 1px solid #000; background: transparent; margin-bottom: 0 !important; border-radius: 0; }
-            th, td { border: 1px solid #444; color: #000; padding: 3px 5px !important; font-size: 10px !important; line-height: 1.2; text-align: center; }
-            td.amt-col { text-align: right; font-weight: 600; }
-            th { background: #e8e8e8 !important; color: #000; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            tbody tr:nth-child(even) { background: #f9f9f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            table { width: 100%; border-collapse: collapse; border: 1.5px solid #0f172a; background: transparent; margin-bottom: 0 !important; border-radius: 0; }
+            th, td { 
+                border: 1px solid #94a3b8; color: #0f172a; padding: 3px 6px !important; 
+                font-size: 10px !important; line-height: 1.25; text-align: center;
+                font-variant-numeric: tabular-nums;
+            }
+            td.acc-col { font-weight: 600; letter-spacing: 0.3px; }
+            td.amt-col { text-align: right; font-weight: 600; padding-right: 8px !important; }
+            th { 
+                background: #e2e8f0 !important; color: #0f172a; font-weight: 700; 
+                border-bottom: 1.5px solid #0f172a; font-size: 9.5px !important; letter-spacing: 0.3px;
+                -webkit-print-color-adjust: exact; print-color-adjust: exact; 
+            }
+            tbody tr:nth-child(even) { background: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-            /* Summary Box - Never splits across pages */
-            .summary-wrapper { page-break-inside: avoid; margin-top: 10px; width: 65%; }
-            .summary-title { font-size: 11px !important; color: #000 !important; margin: 0 0 4px 0 !important; font-weight: 700; text-transform: uppercase; }
-            .summary-table th, .summary-table td { padding: 4px 8px !important; font-size: 10.5px !important; }
-            .grand-total-row td { background: #e0e0e0 !important; color: #000 !important; font-weight: 800 !important; border-top: 2px solid #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            /* Centered Summary Box */
+            .summary-wrapper { page-break-inside: avoid; margin: 12px auto 0 auto; width: 68%; }
+            .summary-title { 
+                font-size: 10.5px !important; color: #0f172a !important; margin: 0 0 4px 0 !important; 
+                font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; text-align: center;
+            }
+            .summary-table th, .summary-table td { padding: 4px 10px !important; font-size: 10.5px !important; }
+            .grand-total-row td { 
+                background: #e2e8f0 !important; color: #0f172a !important; font-weight: 800 !important; 
+                border-top: 2px solid #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; 
+            }
 
             .section-title { display: none; }
             .page-break { page-break-before: always; }
@@ -152,16 +175,14 @@
 
         <!-- REGULAR SECTION -->
         <div class="glass-panel report-section" id="regularSection">
-            <div class="print-only print-company">SRI VISHNU PRIYA FINANCE</div>
             <div class="print-only print-header">
-                <div>Executive: <span id="printExecReg"></span></div>
-                <div>ASSIGN ACCOUNTS (<span id="printMonthReg"></span>)</div>
-                <div>REGULAR</div>
+                <div class="print-exec">Executive: <span id="printExecReg"></span></div>
+                <div class="print-title">ASSIGN ACCOUNTS (<span id="printMonthReg"></span>)</div>
+                <div class="print-badge">REGULAR</div>
             </div>
             
             <div class="section-title">Regular Accounts</div>
             
-            <!-- Screen Table (with Edit/Delete) -->
             <div class="screen-only" style="overflow-x: auto;">
                 <table>
                     <thead>
@@ -178,10 +199,8 @@
                 </table>
             </div>
 
-            <!-- Print 2-Column Side-by-Side Table -->
             <div class="print-only print-two-col" id="regPrintGrid"></div>
 
-            <!-- Summary Table -->
             <div class="summary-wrapper">
                 <div class="summary-title">REGULAR SUMMARY</div>
                 <div style="overflow-x: auto;">
@@ -195,16 +214,14 @@
 
         <!-- MATURED SECTION -->
         <div class="glass-panel report-section" id="maturedSection">
-            <div class="print-only print-company">SRI VISHNU PRIYA FINANCE</div>
             <div class="print-only print-header">
-                <div>Executive: <span id="printExecMat"></span></div>
-                <div>ASSIGN ACCOUNTS (<span id="printMonthMat"></span>)</div>
-                <div>MATURED</div>
+                <div class="print-exec">Executive: <span id="printExecMat"></span></div>
+                <div class="print-title">ASSIGN ACCOUNTS (<span id="printMonthMat"></span>)</div>
+                <div class="print-badge">MATURED</div>
             </div>
             
             <div class="section-title" style="color: #f6d365;">Matured Accounts</div>
             
-            <!-- Screen Table (with Edit/Delete) -->
             <div class="screen-only" style="overflow-x: auto;">
                 <table>
                     <thead>
@@ -222,10 +239,8 @@
                 </table>
             </div>
 
-            <!-- Print 2-Column Side-by-Side Table -->
             <div class="print-only print-two-col" id="matPrintGrid"></div>
 
-            <!-- Summary Table -->
             <div class="summary-wrapper">
                 <div class="summary-title">MATURED SUMMARY</div>
                 <div style="overflow-x: auto;">
@@ -283,6 +298,11 @@
             return `${m}/${y}`;
         }
 
+        function formatINR(val) {
+            let num = parseFloat(val) || 0;
+            return num.toLocaleString('en-IN');
+        }
+
         const firebaseConfig = {
             apiKey: "AIzaSyAvjFcKKiu4OMmQckYXMTejdBJh9tC6TjM",
             authDomain: "sri-vishnu-priya-finance-c591f.firebaseapp.com",
@@ -324,7 +344,6 @@
             return (num / 100000).toFixed(2);
         }
 
-        // Helper to build 2-column side-by-side print tables
         function buildTwoColPrintTables(accounts, isMatured) {
             const mid = Math.ceil(accounts.length / 2);
             const leftList = accounts.slice(0, mid);
@@ -337,8 +356,8 @@
                     : `<thead><tr><th>S.No</th><th>A/C No</th><th>INS</th><th>Amount</th></tr></thead>`;
                 let body = list.map((acc, idx) => {
                     return isMatured
-                        ? `<tr><td>${startIndex + idx + 1}</td><td>${acc.accountNumber}</td><td>${acc.maturedYear}</td><td>${acc.ins}</td><td class="amt-col">${acc.amount}</td></tr>`
-                        : `<tr><td>${startIndex + idx + 1}</td><td>${acc.accountNumber}</td><td>${acc.ins}</td><td class="amt-col">${acc.amount}</td></tr>`;
+                        ? `<tr><td>${startIndex + idx + 1}</td><td class="acc-col">${acc.accountNumber}</td><td>${acc.maturedYear}</td><td>${acc.ins}</td><td class="amt-col">${formatINR(acc.amount)}</td></tr>`
+                        : `<tr><td>${startIndex + idx + 1}</td><td class="acc-col">${acc.accountNumber}</td><td>${acc.ins}</td><td class="amt-col">${formatINR(acc.amount)}</td></tr>`;
                 }).join('');
                 return `<table>${head}<tbody>${body}</tbody></table>`;
             };
@@ -404,7 +423,7 @@
                             <td>${i+1}</td>
                             <td>${acc.accountNumber}</td>
                             <td>${acc.ins}</td>
-                            <td>Rs. ${acc.amount}</td>
+                            <td>Rs. ${formatINR(acc.amount)}</td>
                             <td>${acc.date}</td>
                             <td class="action-btns">
                                 <button class="btn-edit" onclick="openEditModal('${acc.firebaseKey}')"><i class="fas fa-edit"></i></button>
@@ -451,7 +470,7 @@
                             <td>${acc.accountNumber}</td>
                             <td>${acc.maturedYear}</td>
                             <td>${acc.ins}</td>
-                            <td>Rs. ${acc.amount}</td>
+                            <td>Rs. ${formatINR(acc.amount)}</td>
                             <td>${acc.date}</td>
                             <td class="action-btns">
                                 <button class="btn-edit" onclick="openEditModal('${acc.firebaseKey}')"><i class="fas fa-edit"></i></button>
