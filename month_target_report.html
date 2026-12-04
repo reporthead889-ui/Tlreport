@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Month Target Report</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); min-height: 100vh; color: white; display: flex; flex-direction: column; align-items: center; padding: 25px 15px; }
+        
+        .circle { position: fixed; border-radius: 50%; background: linear-gradient(135deg, #00d2ff, #3a7bd5); filter: blur(80px); z-index: 0; }
+        .circle1 { width: 300px; height: 300px; top: -50px; left: -50px; opacity: 0.4; }
+        .circle2 { width: 400px; height: 400px; bottom: -100px; right: -50px; opacity: 0.3; }
+
+        .container { position: relative; z-index: 1; width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: 20px; }
+        
+        /* Search Panel */
+        .glass-panel { background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.12); padding: 22px; border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25); }
+        .header { display: flex; align-items: center; margin-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 12px; }
+        .back-btn { color: #00d2ff; font-size: 20px; text-decoration: none; margin-right: 15px; transition: 0.3s; }
+        .back-btn:hover { transform: translateX(-5px); }
+        .header h2 { font-size: 20px; font-weight: 600; }
+
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label { font-size: 11.5px; color: rgba(255,255,255,0.75); font-weight: 500; text-transform: uppercase; }
+        .input-group input, .input-group select { width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: #fff; outline: none; font-size: 14px; }
+        .input-group select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+        .input-group select option { background: #1f363d; color: white; }
+        .input-group input:focus, .input-group select:focus { border-color: #00d2ff; }
+
+        .btn-group { display: flex; gap: 12px; margin-top: 8px; }
+        .search-btn, .print-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+        .search-btn { background: linear-gradient(135deg, #00d2ff, #3a7bd5); }
+        .search-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 210, 255, 0.3); }
+        .print-btn { background: linear-gradient(135deg, #f6d365, #fda085); display: none; }
+        .print-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(253, 160, 133, 0.3); }
+
+        /* ================= CLEAN FORMAL REPORT SHEET ================= */
+        #reportSheet {
+            display: none;
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 10px;
+            padding: 20px 22px 18px 22px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        #reportSheet * { font-family: 'Segoe UI', Arial, sans-serif; }
+
+        /* Clean Top Header Bar */
+        .report-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #0f2c59;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+        }
+        .banner-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+        .banner-month {
+            font-size: 14px;
+            font-weight: 700;
+            background: #1d4e89;
+            padding: 4px 14px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        /* 3 Separate Summary Cards: REGULAR | MATURED | SEIZING */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .kpi-box {
+            border: 1px solid #0f2c59;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .kpi-box-head {
+            background: #0f2c59;
+            color: #ffffff;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 8px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .kpi-box-body {
+            padding: 9px 10px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+            background: #f8fafc;
+            font-variant-numeric: tabular-nums;
+        }
+        .kpi-box-body span.sep { color: #94a3b8; margin: 0 8px; font-weight: 400; }
+        .kpi-box-body strong { color: #0f2c59; font-weight: 700; }
+
+        .thin-divider {
+            height: 2px;
+            background: #0f2c59;
+            margin-bottom: 14px;
+            opacity: 0.85;
+        }
+
+        /* 10-Column Formal Table */
+        .table-scroll { width: 100%; overflow-x: auto; }
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1.5px solid #0f2c59;
+        }
+        .report-table thead th {
+            background: #0f2c59;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 8px 6px;
+            text-align: center;
+            border: 1px solid #2b4c7e;
+            line-height: 1.25;
+        }
+        .report-table tbody td {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: #0f172a;
+            padding: 7px 6px;
+            text-align: center;
+            border: 1px solid #cbd5e1;
+            font-variant-numeric: tabular-nums;
+        }
+        .report-table tbody td.name-col {
+            text-align: left;
+            font-weight: 700;
+            padding-left: 10px;
+            color: #0f2c59;
+        }
+        .report-table tbody td.type-col {
+            font-size: 10.5px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+        .report-table tbody td.status-col {
+            font-weight: 700;
+            color: #0f2c59;
+        }
+        .report-table tbody tr:nth-child(even) { background: #f8fafc; }
+        .report-table tbody tr.grand-total-row td {
+            background: #dbeafe;
+            color: #0f2c59;
+            font-weight: 700;
+            font-size: 11.5px;
+            border-top: 2px solid #0f2c59;
+            border-bottom: 1.5px solid #0f2c59;
+        }
+
+        .footer-line {
+            height: 4px;
+            background: linear-gradient(90deg, #0f2c59 0%, #1d4e89 65%, #0f2c59 100%);
+            border-radius: 2px;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 720px) {
+            .kpi-row { grid-template-columns: 1fr; }
+        }
+
+        /* ================= CRISP A4 LANDSCAPE PRINT STYLES ================= */
+        @media print {
+            @page { margin: 8mm; size: A4 landscape; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+            .circle, #searchPanel, .back-btn { display: none !important; }
+            .container { max-width: 100% !important; gap: 0 !important; }
+            #reportSheet {
+                display: block !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .kpi-row { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; margin-bottom: 10px !important; }
+            .report-banner { padding: 8px 14px !important; margin-bottom: 10px !important; }
+            .banner-title { font-size: 14px !important; }
+            .banner-month { font-size: 12.5px !important; }
+            .kpi-box-head { font-size: 10px !important; padding: 4px !important; }
+            .kpi-box-body { font-size: 11.5px !important; padding: 7px 6px !important; }
+            .report-table thead th { font-size: 9px !important; padding: 6px 4px !important; }
+            .report-table tbody td { font-size: 10px !important; padding: 5px 4px !important; }
+            .report-table tbody tr.grand-total-row td { font-size: 10.5px !important; }
+            .table-scroll { overflow: visible !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="circle circle1"></div>
+    <div class="circle circle2"></div>
+
+    <div class="container">
+        
+        <!-- SEARCH & FILTER PANEL -->
+        <div class="glass-panel" id="searchPanel">
+            <div class="header">
+                <a href="dashboard.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+                <h2>Month Target Report</h2>
+            </div>
+            
+            <div class="form-row">
+                <div class="input-group">
+                    <label>Select Month & Year</label>
+                    <input type="month" id="reportMonth" required>
+                </div>
+                <div class="input-group">
+                    <label>Select Branch</label>
+                    <select id="branchSelect" required>
+                        <option value="">Loading Branches...</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Report Mode</label>
+                    <select id="reportMode" onchange="toggleEmployeeDropdown()">
+                        <option value="OVERALL">OVERALL BRANCH</option>
+                        <option value="EMPLOYEE">EMPLOYEE WISE</option>
+                    </select>
+                </div>
+                <div class="input-group" id="execGroup" style="display:none;">
+                    <label>Select Employee</label>
+                    <select id="execSelect">
+                        <option value="">Select Branch First...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button onclick="generateTargetReport()" class="search-btn" id="searchBtn">
+                    <i class="fas fa-search"></i> Generate Report
+                </button>
+                <button onclick="window.print()" class="print-btn" id="printBtn">
+                    <i class="fas fa-print"></i> Print Report
+                </button>
+            </div>
+        </div>
+
+        <!-- CLEAN FORMAL REPORT SHEET -->
+        <div id="reportSheet">
+            <div class="report-banner">
+                <div class="banner-title" id="bannerTitle">BRANCH TARGET REPORT</div>
+                <div class="banner-month" id="bannerMonth">MM/YYYY</div>
+            </div>
+
+            <!-- 3 SEPARATE SUMMARY CARDS -->
+            <div class="kpi-row">
+                <div class="kpi-box">
+                    <div class="kpi-box-head">REGULAR</div>
+                    <div class="kpi-box-body">
+                        Target: <strong id="kpiRegTarget">0.00/-</strong>
+                        <span class="sep">|</span>
+                        Achieved: <strong id="kpiRegAch">0.00/-</strong>
+                    </div>
+                </div>
+                <div class="kpi-box">
+                    <div class="kpi-box-head">MATURED</div>
+                    <div class="kpi-box-body">
+                        Target: <strong id="kpiMatTarget">0.00/-</strong>
+                        <span class="sep">|</span>
+                        Achieved: <strong id="kpiMatAch">0.00/-</strong>
+                    </div>
+                </div>
+                <div class="kpi-box">
+                    <div class="kpi-box-head">SEIZING</div>
+                    <div class="kpi-box-body">
+                        Target: <strong id="kpiSeizTarget">0</strong>
+                        <span class="sep">|</span>
+                        Achieved: <strong id="kpiSeizAch">0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="thin-divider"></div>
+
+            <!-- 10-COLUMN TABLE -->
+            <div class="table-scroll">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>NAME</th>
+                            <th>ACCOUNTS TYPE (INS)</th>
+                            <th>ASSIGNED ACCOUNTS</th>
+                            <th>ASSIGNED AMOUNT</th>
+                            <th>MONTH COMMITMENT AMOUNT TARGET</th>
+                            <th>SEIZING TARGET</th>
+                            <th>ACHIEVED AMOUNT TARGET</th>
+                            <th>ACHIEVED SEIZING</th>
+                            <th>ACHIEVED RECEIPTS</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="footer-line"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const now = new Date();
+        const currentMonthVal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        document.getElementById('reportMonth').value = currentMonthVal;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvjFcKKiu4OMmQckYXMTejdBJh9tC6TjM",
+            authDomain: "sri-vishnu-priya-finance-c591f.firebaseapp.com",
+            databaseURL: "https://sri-vishnu-priya-finance-c591f-default-rtdb.firebaseio.com",
+            projectId: "sri-vishnu-priya-finance-c591f",
+            storageBucket: "sri-vishnu-priya-finance-c591f.firebasestorage.app",
+            messagingSenderId: "184676228358",
+            appId: "1:184676228358:web:c2b32b68debeeadadfd287"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function safeKey(str) {
+            return String(str || '').trim().toUpperCase().replace(/[.#$\[\]\/]/g, '_');
+        }
+
+        function toPoints(amount) {
+            let num = parseFloat(amount) || 0;
+            return (num / 100000).toFixed(2) + "/-";
+        }
+
+        function toggleEmployeeDropdown() {
+            const mode = document.getElementById('reportMode').value;
+            document.getElementById('execGroup').style.display = (mode === 'EMPLOYEE') ? 'flex' : 'none';
+        }
+
+        // Load Branches
+        db.ref('branches').on('value', (snapshot) => {
+            const b = document.getElementById('branchSelect');
+            b.innerHTML = '<option value="">-- Select Branch --</option>';
+            const data = snapshot.val();
+            if (data) {
+                for (let k in data) b.innerHTML += `<option value="${data[k].branchName}">${data[k].branchName}</option>`;
+            }
+        });
+
+        // Load Executives by Branch
+        document.getElementById('branchSelect').addEventListener('change', function() {
+            const branch = this.value;
+            const e = document.getElementById('execSelect');
+            e.innerHTML = '<option value="">Loading...</option>';
+            db.ref('executives').once('value').then((snapshot) => {
+                e.innerHTML = '<option value="">-- Select Employee --</option>';
+                const data = snapshot.val();
+                if (data) {
+                    for (let k in data) {
+                        if (data[k].branch === branch) {
+                            e.innerHTML += `<option value="${data[k].name}">${data[k].name}</option>`;
+                        }
+                    }
+                }
+            });
+        });
+
+        function formatInsList(setObj, isMatured) {
+            const arr = Array.from(setObj).filter(Boolean);
+            if (arr.length === 0) return '';
+            if (isMatured) {
+                arr.sort();
+                return `(${arr.join(', ')})`;
+            } else {
+                arr.sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+                return `(${arr.join(', ')})`;
+            }
+        }
+
+        async function generateTargetReport() {
+            const monthVal = document.getElementById('reportMonth').value;
+            const branch = document.getElementById('branchSelect').value;
+            const mode = document.getElementById('reportMode').value;
+            const selectedExec = document.getElementById('execSelect').value;
+
+            if (!monthVal || !branch) return alert("Please select Month and Branch!");
+            if (mode === 'EMPLOYEE' && !selectedExec) return alert("Please select an Employee!");
+
+            const [y, m] = monthVal.split('-');
+            const monthLabel = `${m}/${y}`;
+
+            const btn = document.getElementById('searchBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+
+            try {
+                // Fetch assigned accounts & monthly targets concurrently
+                const [accSnap, targetSnap] = await Promise.all([
+                    db.ref('assigned_accounts').once('value'),
+                    db.ref(`monthly_targets/${monthVal}/${safeKey(branch)}`).once('value')
+                ]);
+
+                const accData = accSnap.val();
+                const targetsData = targetSnap.val() || {};
+
+                // Map keyed by uppercase executive name
+                let empMap = {};
+
+                const initEmp = (name) => {
+                    const key = name.trim().toUpperCase();
+                    if (!empMap[key]) {
+                        empMap[key] = {
+                            name: key,
+                            REGULAR: { insSet: new Set(), assignedCount: 0, assignedAmt: 0, targetAmt: 0, targetSeiz: 0, achAmt: 0, achSeiz: 0, achReceipts: 0, hasData: false },
+                            MATURED: { insSet: new Set(), assignedCount: 0, assignedAmt: 0, targetAmt: 0, targetSeiz: 0, achAmt: 0, achSeiz: 0, achReceipts: 0, hasData: false }
+                        };
+                    }
+                    return empMap[key];
+                };
+
+                // 1. Load Targets
+                for (let tKey in targetsData) {
+                    let tObj = targetsData[tKey];
+                    if (!tObj || !tObj.executive) continue;
+                    if (mode === 'EMPLOYEE' && tObj.executive.trim().toUpperCase() !== selectedExec.trim().toUpperCase()) continue;
+
+                    const emp = initEmp(tObj.executive);
+                    if (tObj.REGULAR) {
+                        emp.REGULAR.targetAmt = parseFloat(tObj.REGULAR.amountTarget) || 0;
+                        emp.REGULAR.targetSeiz = parseInt(tObj.REGULAR.seizingTarget, 10) || 0;
+                        emp.REGULAR.hasData = true;
+                    }
+                    if (tObj.MATURED) {
+                        emp.MATURED.targetAmt = parseFloat(tObj.MATURED.amountTarget) || 0;
+                        emp.MATURED.targetSeiz = parseInt(tObj.MATURED.seizingTarget, 10) || 0;
+                        emp.MATURED.hasData = true;
+                    }
+                }
+
+                // 2. Process Assigned Accounts & Daily Entry Collections
+                if (accData) {
+                    for (let k in accData) {
+                        let item = accData[k];
+                        if (item.branch !== branch) continue;
+                        if (!item.date || !item.date.startsWith(monthVal)) continue;
+                        if (mode === 'EMPLOYEE' && item.executive.trim().toUpperCase() !== selectedExec.trim().toUpperCase()) continue;
+
+                        const type = item.type;
+                        if (type !== 'REGULAR' && type !== 'MATURED') continue;
+
+                        const emp = initEmp(item.executive);
+                        const bucket = emp[type];
+                        bucket.hasData = true;
+                        bucket.assignedCount += 1;
+                        bucket.assignedAmt += parseFloat(item.amount) || 0;
+
+                        if (type === 'REGULAR' && item.ins) bucket.insSet.add(String(item.ins));
+                        if (type === 'MATURED' && item.maturedYear) bucket.insSet.add(String(item.maturedYear));
+
+                        // Daily Entry Performance (Completed accounts)
+                        if (item.status && item.status !== 'Pending') {
+                            const collected = parseFloat(item.collectedAmount) || 0;
+                            // Seizing amount is included in Achieved Amount Target
+                            bucket.achAmt += collected;
+
+                            if (item.status === 'SEIZING') {
+                                bucket.achSeiz += 1;
+                            } else {
+                                // LOCK, PCR, QR, OP count as Receipts
+                                bucket.achReceipts += 1;
+                            }
+                        }
+                    }
+                }
+
+                const empNames = Object.keys(empMap).sort();
+
+                if (empNames.length === 0) {
+                    document.getElementById('reportSheet').style.display = 'none';
+                    document.getElementById('printBtn').style.display = 'none';
+                    alert(`No data found for ${monthLabel}!`);
+                    btn.innerHTML = '<i class="fas fa-search"></i> Generate Report';
+                    return;
+                }
+
+                // Update Banner & Document Title
+                if (mode === 'OVERALL') {
+                    document.getElementById('bannerTitle').innerText = `${branch.toUpperCase()} BRANCH TARGET REPORT`;
+                    document.title = `${branch.toUpperCase()} BRANCH TARGET REPORT (${monthLabel})`;
+                } else {
+                    document.getElementById('bannerTitle').innerText = `${selectedExec.toUpperCase()} - TARGET REPORT (${branch.toUpperCase()})`;
+                    document.title = `${selectedExec.toUpperCase()} - TARGET REPORT (${monthLabel})`;
+                }
+                document.getElementById('bannerMonth').innerText = monthLabel;
+
+                // Totals for Top Cards & Grand Total Row
+                let regTargetTotal = 0, regAchTotal = 0;
+                let matTargetTotal = 0, matAchTotal = 0;
+                let seizTargetTotal = 0, seizAchTotal = 0;
+
+                let grandAssignedCount = 0, grandAssignedAmt = 0;
+                let grandTargetAmt = 0, grandAchAmt = 0;
+                let grandReceipts = 0;
+
+                let tbodyHtml = '';
+
+                empNames.forEach(name => {
+                    const emp = empMap[name];
+                    ['REGULAR', 'MATURED'].forEach(type => {
+                        const row = emp[type];
+                        if (!row.hasData) return;
+
+                        if (type === 'REGULAR') {
+                            regTargetTotal += row.targetAmt;
+                            regAchTotal += row.achAmt;
+                        } else {
+                            matTargetTotal += row.targetAmt;
+                            matAchTotal += row.achAmt;
+                        }
+
+                        seizTargetTotal += row.targetSeiz;
+                        seizAchTotal += row.achSeiz;
+
+                        grandAssignedCount += row.assignedCount;
+                        grandAssignedAmt += row.assignedAmt;
+                        grandTargetAmt += row.targetAmt;
+                        grandAchAmt += row.achAmt;
+                        grandReceipts += row.achReceipts;
+
+                        const statusPct = row.targetAmt > 0
+                            ? Math.round((row.achAmt / row.targetAmt) * 100) + '%'
+                            : '-';
+
+                        const insTag = formatInsList(row.insSet, type === 'MATURED');
+
+                        tbodyHtml += `
+                            <tr>
+                                <td class="name-col">${emp.name}</td>
+                                <td class="type-col">${type}<br>${insTag}</td>
+                                <td>${row.assignedCount}</td>
+                                <td>${toPoints(row.assignedAmt)}</td>
+                                <td>${toPoints(row.targetAmt)}</td>
+                                <td>${row.targetSeiz}</td>
+                                <td>${toPoints(row.achAmt)}</td>
+                                <td>${row.achSeiz}</td>
+                                <td>${row.achReceipts}</td>
+                                <td class="status-col">${statusPct}</td>
+                            </tr>
+                        `;
+                    });
+                });
+
+                const grandStatusPct = grandTargetAmt > 0
+                    ? Math.round((grandAchAmt / grandTargetAmt) * 100) + '%'
+                    : '-';
+
+                tbodyHtml += `
+                    <tr class="grand-total-row">
+                        <td class="name-col">GRAND TOTAL</td>
+                        <td>-</td>
+                        <td>${grandAssignedCount}</td>
+                        <td>${toPoints(grandAssignedAmt)}</td>
+                        <td>${toPoints(grandTargetAmt)}</td>
+                        <td>${seizTargetTotal}</td>
+                        <td>${toPoints(grandAchAmt)}</td>
+                        <td>${seizAchTotal}</td>
+                        <td>${grandReceipts}</td>
+                        <td>${grandStatusPct}</td>
+                    </tr>
+                `;
+
+                // Populate Top 3 Cards
+                document.getElementById('kpiRegTarget').innerText = toPoints(regTargetTotal);
+                document.getElementById('kpiRegAch').innerText = toPoints(regAchTotal);
+                document.getElementById('kpiMatTarget').innerText = toPoints(matTargetTotal);
+                document.getElementById('kpiMatAch').innerText = toPoints(matAchTotal);
+                document.getElementById('kpiSeizTarget').innerText = seizTargetTotal;
+                document.getElementById('kpiSeizAch').innerText = seizAchTotal;
+
+                document.getElementById('reportTableBody').innerHTML = tbodyHtml;
+                document.getElementById('reportSheet').style.display = 'block';
+                document.getElementById('printBtn').style.display = 'block';
+
+            } catch (err) {
+                alert("Error generating report: " + err.message);
+            } finally {
+                btn.innerHTML = '<i class="fas fa-search"></i> Generate Report';
+            }
+        }
+    </script>
+</body>
+</html>
