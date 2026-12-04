@@ -26,7 +26,7 @@
         .back-btn:hover { transform: translateX(-5px); }
         .header h2 { font-size: 20px; font-weight: 600; }
 
-        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; }
         .input-group { display: flex; flex-direction: column; gap: 6px; }
         .input-group label { font-size: 12px; color: rgba(255,255,255,0.7); font-weight: 500; text-transform: uppercase;}
         .input-group input, .input-group select { width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: #fff; outline: none; font-size: 14px; }
@@ -97,6 +97,10 @@
             
             <div class="form-row">
                 <div class="input-group">
+                    <label>Select Month & Year</label>
+                    <input type="month" id="reportMonth" required>
+                </div>
+                <div class="input-group">
                     <label>Collection From Date</label>
                     <input type="date" id="fromDate" required>
                 </div>
@@ -122,7 +126,7 @@
 
         <div class="print-header" id="printHeaderMain">
             <div style="flex:1; text-align:left;">Executive: <span id="printExecName"></span></div>
-            <div style="flex:1; text-align:center; font-size: 16px;">DAILY PERFORMANCE REPORT</div>
+            <div style="flex:1; text-align:center; font-size: 16px;">DAILY PERFORMANCE REPORT (<span id="printMonthLabel"></span>)</div>
             <div style="flex:1; text-align:right;">Date: <span id="printDateRange"></span></div>
         </div>
 
@@ -142,7 +146,7 @@
                 </div>
                 <div class="table-container">
                     <table>
-                        <thead><tr><th>S.No</th><th>Type</th><th>A/C No</th><th>INS</th><th>Payment Type</th><th>Amount (₹)</th></tr></thead>
+                        <thead><tr><th>S.No</th><th>Type</th><th>A/C No</th><th>INS</th><th>Payment Type</th><th>Amount (Rs.)</th></tr></thead>
                         <tbody id="regTableBody"></tbody>
                     </table>
                 </div>
@@ -162,7 +166,7 @@
                 </div>
                 <div class="table-container">
                     <table>
-                        <thead><tr><th>S.No</th><th>Type</th><th>A/C No</th><th>INS</th><th>Payment Type</th><th>Amount (₹)</th></tr></thead>
+                        <thead><tr><th>S.No</th><th>Type</th><th>A/C No</th><th>INS</th><th>Payment Type</th><th>Amount (Rs.)</th></tr></thead>
                         <tbody id="matTableBody"></tbody>
                     </table>
                 </div>
@@ -173,7 +177,11 @@
     </div>
 
     <script>
-        const today = new Date().toISOString().split('T')[0];
+        const now = new Date();
+        const today = now.toISOString().split('T')[0];
+        const currentMonthVal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        
+        document.getElementById('reportMonth').value = currentMonthVal;
         document.getElementById('fromDate').value = today;
         document.getElementById('toDate').value = today;
 
@@ -209,21 +217,25 @@
         function formatDate(dStr) { if(!dStr)return""; let p = dStr.split('-'); return `${p[2]}-${p[1]}-${p[0]}`; }
 
         function fetchPerformance() {
+            const monthVal = document.getElementById('reportMonth').value;
             const branch = document.getElementById('branchSelect').value;
             const exec = document.getElementById('execSelect').value;
             const fDate = document.getElementById('fromDate').value;
             const tDate = document.getElementById('toDate').value;
 
-            if(!branch || !exec || !fDate || !tDate) return alert("Select Date Range, Branch, and Executive!");
+            if(!monthVal || !branch || !exec || !fDate || !tDate) return alert("Select Month, Date Range, Branch, and Executive!");
+
+            const [y, m] = monthVal.split('-');
+            const monthLabel = `${m}/${y}`;
 
             const btn = document.getElementById('searchBtn');
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Searching...';
-            document.title = exec.toUpperCase() + " - DAILY PERFORMANCE REPORT";
+            document.title = `${exec.toUpperCase()} - DAILY PERFORMANCE REPORT (${monthLabel})`;
 
             db.ref('assigned_accounts').once('value').then((snapshot) => {
                 const data = snapshot.val();
                 
-                // Overall counts (Assigned, Overall Completed, Overall Balance)
+                // Selected Month counts ONLY (Assigned, Completed, Balance)
                 let rAs = 0, rTotalComp = 0, rPending = 0;
                 let mAs = 0, mTotalComp = 0, mPending = 0;
 
@@ -235,9 +247,10 @@
                     for(let key in data) {
                         let i = data[key];
                         
-                        if(i.branch === branch && i.executive === exec) {
+                        // Strictly filter by Branch, Executive, AND Selected Month
+                        if(i.branch === branch && i.executive === exec && i.date && i.date.startsWith(monthVal)) {
                             
-                            // 1. Overall Assigned, Completed, Balance
+                            // 1. Selected Month Assigned, Completed, Balance
                             if (i.type === 'REGULAR') {
                                 rAs++;
                                 if (!i.status || i.status === "Pending") rPending++;
@@ -255,12 +268,12 @@
                                 if (i.type === 'REGULAR') {
                                     rDateCo++; 
                                     if(i.status==='LOCK') rL++; else if(i.status==='PCR') rP++; else if(i.status==='QR') rQ++; else if(i.status==='OP') rO++; else if(i.status==='SEIZING') rS++;
-                                    rHtml += `<tr><td>${rDateCo}</td><td>REGULAR</td><td>${i.accountNumber}</td><td>${i.ins}</td><td><span class="status-badge">${i.status}</span></td><td>₹ ${dAmt}</td></tr>`;
+                                    rHtml += `<tr><td>${rDateCo}</td><td>REGULAR</td><td>${i.accountNumber}</td><td>${i.ins}</td><td><span class="status-badge">${i.status}</span></td><td>Rs. ${dAmt}</td></tr>`;
                                 } 
                                 else if (i.type === 'MATURED') {
                                     mDateCo++; 
                                     if(i.status==='LOCK') mL++; else if(i.status==='PCR') mP++; else if(i.status==='QR') mQ++; else if(i.status==='OP') mO++; else if(i.status==='SEIZING') mS++;
-                                    mHtml += `<tr><td>${mDateCo}</td><td>MATURED (${i.maturedYear})</td><td>${i.accountNumber}</td><td>${i.ins}</td><td><span class="status-badge">${i.status}</span></td><td>₹ ${dAmt}</td></tr>`;
+                                    mHtml += `<tr><td>${mDateCo}</td><td>MATURED (${i.maturedYear})</td><td>${i.accountNumber}</td><td>${i.ins}</td><td><span class="status-badge">${i.status}</span></td><td>Rs. ${dAmt}</td></tr>`;
                                 }
                             }
                         }
@@ -268,6 +281,7 @@
                 }
 
                 document.getElementById('printExecName').innerText = exec.toUpperCase();
+                document.getElementById('printMonthLabel').innerText = monthLabel;
                 document.getElementById('printDateRange').innerText = (fDate === tDate) ? formatDate(fDate) : `${formatDate(fDate)} to ${formatDate(tDate)}`;
 
                 // Update Regular Cards & Table
@@ -292,7 +306,7 @@
                 } else {
                     document.getElementById('reportContainer').style.display = 'none';
                     document.getElementById('printBtn').style.display = 'none';
-                    alert("No data found for this Executive.");
+                    alert(`No data found for ${exec} in ${monthLabel}.`);
                 }
 
                 btn.innerHTML = '<i class="fas fa-search"></i> Search Data';
