@@ -64,31 +64,42 @@
         .modal-content { background: #1f363d; padding: 25px; border-radius: 15px; width: 90%; max-width: 400px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); border: 1px solid rgba(255,255,255,0.1); }
         .modal-content h3 { color: #00d2ff; margin-bottom: 20px; font-size: 18px; border-bottom: 1px dashed rgba(255,255,255,0.2); padding-bottom: 10px; }
 
-        .print-header { display: none; }
+        /* Print-only elements hidden on screen */
+        .print-only { display: none; }
 
-        /* ================= COMPACT PRINT STYLES ================= */
+        /* ================= PREMIUM 1-PAGE PRINT STYLES ================= */
         @media print {
-            @page { margin: 8mm; size: A4; }
-            body { background: #fff; color: #000; padding: 0; margin: 0; }
-            .circle, .glass-panel#searchPanel, .back-btn, #editModal { display: none !important; }
-            .hide-print { display: none !important; }
+            @page { margin: 8mm; size: A4 portrait; }
+            body { background: #fff; color: #000; padding: 0; margin: 0; font-family: Arial, Helvetica, sans-serif; }
+            .circle, .glass-panel#searchPanel, .back-btn, #editModal, .screen-only, .hide-print { display: none !important; }
+            .print-only { display: block !important; }
             
             .glass-panel { background: none; border: none; box-shadow: none; padding: 0; }
             .container { max-width: 100%; gap: 0; }
-            
-            /* Tightly packed tables for 40+ items */
-            table { border: 1px solid #000; background: transparent; margin-bottom: 8px !important; }
-            th, td { border: 1px solid #000; color: #000; padding: 3px 5px !important; font-size: 10.5px !important; line-height: 1.1; }
-            th { background: #e0e0e0 !important; color: #000; font-weight: bold; -webkit-print-color-adjust: exact; }
-            .grand-total-row td { background: #f0f0f0 !important; color: #000 !important; font-weight: bold !important; border-top: 2px solid #000 !important; -webkit-print-color-adjust: exact; }
-            
-            .section-title { display: none; }
-            .summary-title { font-size: 11px !important; color: #000 !important; margin: 2px 0 2px 0 !important; font-weight: bold; text-decoration: underline;}
 
+            .print-company { text-align: center; font-size: 15px; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px; text-transform: uppercase; color: #000; }
             .print-header { 
-                display: flex; justify-content: space-between; align-items: center; 
-                border-bottom: 2px solid #000; padding-bottom: 5px; margin: 10px 0 5px 0; font-size: 12px; font-weight: bold;
+                display: flex !important; justify-content: space-between; align-items: center; 
+                border-top: 2px solid #000; border-bottom: 2px solid #000; 
+                padding: 5px 4px; margin-bottom: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase;
             }
+
+            /* 2-Column Side-by-Side Grid for Accounts */
+            .print-two-col { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; margin-bottom: 12px; }
+            
+            table { width: 100%; border-collapse: collapse; border: 1px solid #000; background: transparent; margin-bottom: 0 !important; border-radius: 0; }
+            th, td { border: 1px solid #444; color: #000; padding: 3px 5px !important; font-size: 10px !important; line-height: 1.2; text-align: center; }
+            td.amt-col { text-align: right; font-weight: 600; }
+            th { background: #e8e8e8 !important; color: #000; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            tbody tr:nth-child(even) { background: #f9f9f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+            /* Summary Box - Never splits across pages */
+            .summary-wrapper { page-break-inside: avoid; margin-top: 10px; width: 65%; }
+            .summary-title { font-size: 11px !important; color: #000 !important; margin: 0 0 4px 0 !important; font-weight: 700; text-transform: uppercase; }
+            .summary-table th, .summary-table td { padding: 4px 8px !important; font-size: 10.5px !important; }
+            .grand-total-row td { background: #e0e0e0 !important; color: #000 !important; font-weight: 800 !important; border-top: 2px solid #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+            .section-title { display: none; }
             .page-break { page-break-before: always; }
         }
     </style>
@@ -141,48 +152,60 @@
 
         <!-- REGULAR SECTION -->
         <div class="glass-panel report-section" id="regularSection">
-            <div class="print-header">
-                <div>Executive: <strong id="printExecReg"></strong></div>
-                <div><strong>ASSIGN ACCOUNTS (<span id="printMonthReg"></span>)</strong></div>
-                <div><strong>REGULAR</strong></div>
+            <div class="print-only print-company">SRI VISHNU PRIYA FINANCE</div>
+            <div class="print-only print-header">
+                <div>Executive: <span id="printExecReg"></span></div>
+                <div>ASSIGN ACCOUNTS (<span id="printMonthReg"></span>)</div>
+                <div>REGULAR</div>
             </div>
             
             <div class="section-title">Regular Accounts</div>
-            <div style="overflow-x: auto;">
+            
+            <!-- Screen Table (with Edit/Delete) -->
+            <div class="screen-only" style="overflow-x: auto;">
                 <table>
                     <thead>
                         <tr>
                             <th>S.No</th>
                             <th>A/C Number</th>
                             <th>INS</th>
-                            <th>Amount (₹)</th>
-                            <th class="hide-print">Date</th>
-                            <th class="hide-print">Action</th>
+                            <th>Amount (Rs.)</th>
+                            <th>Date</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody id="regTableBody"></tbody>
                 </table>
             </div>
 
-            <div class="summary-title">REGULAR SUMMARY</div>
-            <div style="overflow-x: auto;">
-                <table class="summary-table">
-                    <thead><tr><th>INSTALLMENTS</th><th>NO. OF ACCOUNTS</th><th>AMOUNT (Points)</th></tr></thead>
-                    <tbody id="regSummaryBody"></tbody>
-                </table>
+            <!-- Print 2-Column Side-by-Side Table -->
+            <div class="print-only print-two-col" id="regPrintGrid"></div>
+
+            <!-- Summary Table -->
+            <div class="summary-wrapper">
+                <div class="summary-title">REGULAR SUMMARY</div>
+                <div style="overflow-x: auto;">
+                    <table class="summary-table">
+                        <thead><tr><th>INSTALLMENTS</th><th>NO. OF ACCOUNTS</th><th>AMOUNT (POINTS)</th></tr></thead>
+                        <tbody id="regSummaryBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
         <!-- MATURED SECTION -->
         <div class="glass-panel report-section" id="maturedSection">
-            <div class="print-header">
-                <div>Executive: <strong id="printExecMat"></strong></div>
-                <div><strong>ASSIGN ACCOUNTS (<span id="printMonthMat"></span>)</strong></div>
-                <div><strong>MATURED</strong></div>
+            <div class="print-only print-company">SRI VISHNU PRIYA FINANCE</div>
+            <div class="print-only print-header">
+                <div>Executive: <span id="printExecMat"></span></div>
+                <div>ASSIGN ACCOUNTS (<span id="printMonthMat"></span>)</div>
+                <div>MATURED</div>
             </div>
             
             <div class="section-title" style="color: #f6d365;">Matured Accounts</div>
-            <div style="overflow-x: auto;">
+            
+            <!-- Screen Table (with Edit/Delete) -->
+            <div class="screen-only" style="overflow-x: auto;">
                 <table>
                     <thead>
                         <tr>
@@ -190,21 +213,27 @@
                             <th>A/C Number</th>
                             <th>Matured Year</th>
                             <th>INS</th>
-                            <th>Amount (₹)</th>
-                            <th class="hide-print">Date</th>
-                            <th class="hide-print">Action</th>
+                            <th>Amount (Rs.)</th>
+                            <th>Date</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody id="matTableBody"></tbody>
                 </table>
             </div>
 
-            <div class="summary-title">MATURED SUMMARY</div>
-            <div style="overflow-x: auto;">
-                <table class="summary-table">
-                    <thead><tr><th>YEAR OF MATURED</th><th>NO. OF ACCOUNTS</th><th>AMOUNT (Points)</th></tr></thead>
-                    <tbody id="matSummaryBody"></tbody>
-                </table>
+            <!-- Print 2-Column Side-by-Side Table -->
+            <div class="print-only print-two-col" id="matPrintGrid"></div>
+
+            <!-- Summary Table -->
+            <div class="summary-wrapper">
+                <div class="summary-title">MATURED SUMMARY</div>
+                <div style="overflow-x: auto;">
+                    <table class="summary-table">
+                        <thead><tr><th>YEAR OF MATURED</th><th>NO. OF ACCOUNTS</th><th>AMOUNT (POINTS)</th></tr></thead>
+                        <tbody id="matSummaryBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -232,7 +261,7 @@
                 <input type="text" id="editIns" required>
             </div>
             <div class="input-group">
-                <label>Amount (₹)</label>
+                <label>Amount (Rs.)</label>
                 <input type="number" id="editAmt" required>
             </div>
             
@@ -244,7 +273,6 @@
     </div>
 
     <script>
-        // Set Default Month (Current Month)
         const now = new Date();
         const currentMonthVal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         document.getElementById('reportMonth').value = currentMonthVal;
@@ -296,6 +324,28 @@
             return (num / 100000).toFixed(2);
         }
 
+        // Helper to build 2-column side-by-side print tables
+        function buildTwoColPrintTables(accounts, isMatured) {
+            const mid = Math.ceil(accounts.length / 2);
+            const leftList = accounts.slice(0, mid);
+            const rightList = accounts.slice(mid);
+
+            const makeTable = (list, startIndex) => {
+                if (list.length === 0) return '';
+                let head = isMatured 
+                    ? `<thead><tr><th>S.No</th><th>A/C No</th><th>Year</th><th>INS</th><th>Amount</th></tr></thead>`
+                    : `<thead><tr><th>S.No</th><th>A/C No</th><th>INS</th><th>Amount</th></tr></thead>`;
+                let body = list.map((acc, idx) => {
+                    return isMatured
+                        ? `<tr><td>${startIndex + idx + 1}</td><td>${acc.accountNumber}</td><td>${acc.maturedYear}</td><td>${acc.ins}</td><td class="amt-col">${acc.amount}</td></tr>`
+                        : `<tr><td>${startIndex + idx + 1}</td><td>${acc.accountNumber}</td><td>${acc.ins}</td><td class="amt-col">${acc.amount}</td></tr>`;
+                }).join('');
+                return `<table>${head}<tbody>${body}</tbody></table>`;
+            };
+
+            return makeTable(leftList, 0) + makeTable(rightList, mid);
+        }
+
         let loadedAccounts = {}; 
 
         function fetchReport() {
@@ -322,7 +372,6 @@
                 if(data) {
                     for(let key in data) {
                         let item = data[key];
-                        // Filter by Branch, Executive, and Selected Month
                         if(item.branch === branch && item.executive === exec && item.date && item.date.startsWith(monthVal)) {
                             item.firebaseKey = key;
                             loadedAccounts[key] = item; 
@@ -355,9 +404,9 @@
                             <td>${i+1}</td>
                             <td>${acc.accountNumber}</td>
                             <td>${acc.ins}</td>
-                            <td>₹ ${acc.amount}</td>
-                            <td class="hide-print">${acc.date}</td>
-                            <td class="hide-print action-btns">
+                            <td>Rs. ${acc.amount}</td>
+                            <td>${acc.date}</td>
+                            <td class="action-btns">
                                 <button class="btn-edit" onclick="openEditModal('${acc.firebaseKey}')"><i class="fas fa-edit"></i></button>
                                 <button class="btn-delete" onclick="deleteAccount('${acc.firebaseKey}')"><i class="fas fa-trash"></i></button>
                             </td>
@@ -371,6 +420,7 @@
                         rGrandAmount += amtVal;
                     });
                     document.getElementById('regTableBody').innerHTML = rHtml;
+                    document.getElementById('regPrintGrid').innerHTML = buildTwoColPrintTables(regularAccounts, false);
 
                     let rSumHtml = '';
                     for(let ins in rSummaryData) {
@@ -385,7 +435,6 @@
                 // Render MATURED
                 if(maturedAccounts.length > 0) {
                     matSection.style.display = 'block';
-                    // Add page-break only if Regular section is also visible
                     if (regularAccounts.length > 0) matSection.classList.add('page-break');
                     else matSection.classList.remove('page-break');
 
@@ -402,9 +451,9 @@
                             <td>${acc.accountNumber}</td>
                             <td>${acc.maturedYear}</td>
                             <td>${acc.ins}</td>
-                            <td>₹ ${acc.amount}</td>
-                            <td class="hide-print">${acc.date}</td>
-                            <td class="hide-print action-btns">
+                            <td>Rs. ${acc.amount}</td>
+                            <td>${acc.date}</td>
+                            <td class="action-btns">
                                 <button class="btn-edit" onclick="openEditModal('${acc.firebaseKey}')"><i class="fas fa-edit"></i></button>
                                 <button class="btn-delete" onclick="deleteAccount('${acc.firebaseKey}')"><i class="fas fa-trash"></i></button>
                             </td>
@@ -418,6 +467,7 @@
                         mGrandAmount += amtVal;
                     });
                     document.getElementById('matTableBody').innerHTML = mHtml;
+                    document.getElementById('matPrintGrid').innerHTML = buildTwoColPrintTables(maturedAccounts, true);
 
                     let mSumHtml = '';
                     for(let yr in mSummaryData) {
