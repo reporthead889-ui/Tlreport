@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- FIREBASE DIRECT SCRIPTS (Acode/Local File kosam) -->
+    <!-- FIREBASE DIRECT SCRIPTS -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 
@@ -18,29 +18,45 @@
         .circle1 { width: 350px; height: 350px; top: -50px; left: -100px; opacity: 0.4; }
         .circle2 { width: 450px; height: 450px; bottom: -100px; right: -100px; opacity: 0.3; }
 
-        .container { position: relative; z-index: 1; width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 30px; }
+        .container { position: relative; z-index: 1; width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 30px; }
         .glass-panel { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 30px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); }
         .header { display: flex; align-items: center; margin-bottom: 25px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 15px; }
         .back-btn { color: #00d2ff; font-size: 20px; text-decoration: none; margin-right: 15px; transition: 0.3s; }
         .back-btn:hover { transform: translateX(-5px); }
         .header h2 { font-size: 22px; font-weight: 600; }
 
-        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; align-items: end; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px; align-items: end; }
         .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group label { font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 500; }
-        .input-group input, .input-group select { width: 100%; padding: 12px 15px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; color: #fff; outline: none; font-size: 14px; }
+        .input-group label { font-size: 12.5px; color: rgba(255,255,255,0.75); font-weight: 500; text-transform: uppercase; }
+        .input-group input, .input-group select { width: 100%; padding: 12px 14px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; color: #fff; outline: none; font-size: 14px; }
         .input-group select option { background: #203a43; color: white; }
         .input-group input:focus, .input-group select:focus { border-color: #00d2ff; }
 
-        .submit-btn { padding: 12px; background: linear-gradient(135deg, #00d2ff, #3a7bd5); border: none; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; height: 45px; }
+        .submit-btn { padding: 12px; background: linear-gradient(135deg, #00d2ff, #3a7bd5); border: none; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; height: 46px; }
         .submit-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 210, 255, 0.3); }
 
         .table-container { overflow-x: auto; margin-top: 10px; }
         table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
-        th, td { padding: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
-        th { font-size: 13px; color: rgba(255,255,255,0.7); text-transform: uppercase; background: rgba(255, 255, 255, 0.05); }
+        th, td { padding: 14px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        th { font-size: 12.5px; color: rgba(255,255,255,0.7); text-transform: uppercase; background: rgba(255, 255, 255, 0.05); }
         td { font-size: 14px; }
         tbody tr:hover { background: rgba(255, 255, 255, 0.08); }
+
+        .track-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 600;
+            background: rgba(0, 210, 255, 0.15);
+            color: #00d2ff;
+            border: 1px solid rgba(0, 210, 255, 0.3);
+        }
+        .track-badge.mins {
+            background: rgba(246, 211, 101, 0.15);
+            color: #f6d365;
+            border-color: rgba(246, 211, 101, 0.35);
+        }
 
         .action-btns { display: flex; gap: 10px; }
         .btn-edit, .btn-delete { border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; transition: 0.3s; }
@@ -82,6 +98,19 @@
                     <input type="text" id="execPasscode" placeholder="Enter Passcode" required autocomplete="off">
                 </div>
 
+                <div class="input-group">
+                    <label>Tracking Mode</label>
+                    <select id="trackMode" onchange="updateTrackPlaceholder()" required>
+                        <option value="KM">KM Wise</option>
+                        <option value="MINUTES">Minutes Wise</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label id="trackValueLabel">Distance (KM)</label>
+                    <input type="number" id="trackValue" step="0.1" min="0.1" value="1" placeholder="Ex: 1" required>
+                </div>
+
                 <button type="submit" class="submit-btn" id="submitBtn">Register</button>
             </form>
         </div>
@@ -99,11 +128,12 @@
                             <th>Branch</th>
                             <th>Executive Name</th>
                             <th>Passcode</th>
+                            <th>Location Tracking</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="execTableBody">
-                        <tr><td colspan="5" style="text-align:center; color:#00d2ff;">Loading Data... <i class="fas fa-spinner fa-spin"></i></td></tr>
+                        <tr><td colspan="6" style="text-align:center; color:#00d2ff;">Loading Data... <i class="fas fa-spinner fa-spin"></i></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -111,7 +141,6 @@
     </div>
 
     <script>
-        // Firebase Setup
         const firebaseConfig = {
             apiKey: "AIzaSyAvjFcKKiu4OMmQckYXMTejdBJh9tC6TjM",
             authDomain: "sri-vishnu-priya-finance-c591f.firebaseapp.com",
@@ -124,7 +153,24 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
-        // 1. Fetch Branches for Dropdown (Real-time nundi)
+        function updateTrackPlaceholder() {
+            const mode = document.getElementById('trackMode').value;
+            const label = document.getElementById('trackValueLabel');
+            const input = document.getElementById('trackValue');
+            if (mode === 'MINUTES') {
+                label.innerText = 'Interval (Minutes)';
+                input.placeholder = 'Ex: 5';
+                input.step = '1';
+                input.min = '1';
+            } else {
+                label.innerText = 'Distance (KM)';
+                input.placeholder = 'Ex: 1';
+                input.step = '0.1';
+                input.min = '0.1';
+            }
+        }
+
+        // 1. Fetch Branches for Dropdown
         db.ref('branches').on('value', (snapshot) => {
             const branchSelect = document.getElementById('branchSelect');
             branchSelect.innerHTML = '<option value="">-- Select Branch --</option>'; 
@@ -154,25 +200,31 @@
                 let sno = 1;
                 for (let key in data) {
                     let exec = data[key];
+                    let tMode = exec.trackMode || 'KM';
+                    let tVal = exec.trackValue || 1;
+                    let badgeClass = tMode === 'MINUTES' ? 'mins' : '';
+                    let badgeText = tMode === 'MINUTES' ? `${tVal} MIN` : `${tVal} KM`;
+
                     tableBody.innerHTML += `
                         <tr>
                             <td>${sno++}</td>
                             <td>${exec.branch}</td>
                             <td>${exec.name}</td>
                             <td>${exec.passcode}</td>
+                            <td><span class="track-badge ${badgeClass}"><i class="fas fa-map-marker-alt"></i> ${badgeText}</span></td>
                             <td class="action-btns">
-                                <button class="btn-edit" onclick="editExec('${key}', '${exec.branch}', '${exec.name}', '${exec.passcode}')"><i class="fas fa-edit"></i> Edit</button>
+                                <button class="btn-edit" onclick="editExec('${key}', '${exec.branch}', '${exec.name}', '${exec.passcode}', '${tMode}', '${tVal}')"><i class="fas fa-edit"></i> Edit</button>
                                 <button class="btn-delete" onclick="deleteExec('${key}')"><i class="fas fa-trash-alt"></i> Delete</button>
                             </td>
                         </tr>
                     `;
                 }
             } else {
-                tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:rgba(255,255,255,0.5);">No executives registered yet.</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:rgba(255,255,255,0.5);">No executives registered yet.</td></tr>`;
             }
         }, (error) => {
             alert("Firebase Error (Executives): " + error.message);
-            document.getElementById('execTableBody').innerHTML = `<tr><td colspan="5">Error Loading Data</td></tr>`;
+            document.getElementById('execTableBody').innerHTML = `<tr><td colspan="6">Error Loading Data</td></tr>`;
         });
 
         // 3. Add or Update Executive
@@ -182,23 +234,33 @@
             const branch = document.getElementById("branchSelect").value;
             const name = document.getElementById("execName").value.trim();
             const passcode = document.getElementById("execPasscode").value.trim();
+            const trackMode = document.getElementById("trackMode").value;
+            const trackValue = parseFloat(document.getElementById("trackValue").value) || 1;
             const submitBtn = document.getElementById("submitBtn");
 
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
 
+            const payload = { branch, name, passcode, trackMode, trackValue };
+
             if (editId) {
-                db.ref('executives/' + editId).update({ branch, name, passcode }).then(() => {
+                db.ref('executives/' + editId).update(payload).then(() => {
                     document.getElementById("editId").value = "";
                     submitBtn.innerText = "Register";
                     document.getElementById("execForm").reset();
+                    document.getElementById("trackMode").value = "KM";
+                    document.getElementById("trackValue").value = "1";
+                    updateTrackPlaceholder();
                 }).catch((error) => {
                     alert("Update failed: " + error.message);
                     submitBtn.innerText = "Register";
                 });
             } else {
-                db.ref('executives').push({ branch, name, passcode }).then(() => {
+                db.ref('executives').push(payload).then(() => {
                     submitBtn.innerText = "Register";
                     document.getElementById("execForm").reset();
+                    document.getElementById("trackMode").value = "KM";
+                    document.getElementById("trackValue").value = "1";
+                    updateTrackPlaceholder();
                 }).catch((error) => {
                     alert("Registration failed: " + error.message);
                     submitBtn.innerText = "Register";
@@ -207,11 +269,14 @@
         });
 
         // 4. Edit & Delete Logic
-        function editExec(key, branch, name, passcode) {
+        function editExec(key, branch, name, passcode, trackMode, trackValue) {
             document.getElementById("editId").value = key; 
             setTimeout(() => { document.getElementById("branchSelect").value = branch; }, 100);
             document.getElementById("execName").value = name;
             document.getElementById("execPasscode").value = passcode;
+            document.getElementById("trackMode").value = trackMode || 'KM';
+            updateTrackPlaceholder();
+            document.getElementById("trackValue").value = trackValue || 1;
             
             document.getElementById("submitBtn").innerText = "Update Details";
             window.scrollTo({ top: 0, behavior: 'smooth' }); 
