@@ -8,6 +8,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
     <style>
         * {
             margin: 0;
@@ -57,7 +62,7 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
             padding: 20px 30px;
             border-radius: 20px;
-            margin-bottom: 30px;
+            margin-bottom: 18px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
         }
 
@@ -86,6 +91,92 @@
             background: #ff6b6b;
             color: white;
             box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        /* Permission Control Bar */
+        .perm-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 14px 24px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            gap: 15px;
+        }
+
+        .perm-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .perm-info i {
+            font-size: 20px;
+            color: #00d2ff;
+        }
+
+        .perm-info h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .perm-info p {
+            font-size: 11.5px;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        .perm-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .perm-status {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+        .perm-status.on { background: rgba(46, 213, 115, 0.15); color: #2ed573; border: 1px solid rgba(46, 213, 115, 0.35); }
+        .perm-status.off { background: rgba(255, 107, 107, 0.15); color: #ff6b6b; border: 1px solid rgba(255, 107, 107, 0.35); }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255, 107, 107, 0.4);
+            transition: 0.3s;
+            border-radius: 26px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px; width: 20px;
+            left: 2px; bottom: 2px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #2ed573;
+        }
+        input:checked + .slider:before {
+            transform: translateX(24px);
         }
 
         /* Options Grid */
@@ -140,10 +231,14 @@
 
         /* Mobile Responsiveness */
         @media (max-width: 600px) {
-            .header {
+            .header, .perm-bar {
                 flex-direction: column;
-                gap: 15px;
+                gap: 12px;
                 text-align: center;
+            }
+            .perm-info {
+                flex-direction: column;
+                gap: 6px;
             }
             .options-grid {
                 grid-template-columns: 1fr;
@@ -164,6 +259,24 @@
         <div class="header">
             <h2>Sri Vishnu Priya Finance</h2>
             <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+
+        <!-- Employee Assign Accounts Permission Toggle -->
+        <div class="perm-bar">
+            <div class="perm-info">
+                <i class="fas fa-user-shield"></i>
+                <div>
+                    <h4>Employee "Assign Accounts" Access</h4>
+                    <p>Turn OFF to restrict employees from assigning accounts in their portal</p>
+                </div>
+            </div>
+            <div class="perm-controls">
+                <span id="permStatusBadge" class="perm-status on">Loading...</span>
+                <label class="switch">
+                    <input type="checkbox" id="assignPermToggle" onchange="toggleAssignPermission()">
+                    <span class="slider"></span>
+                </label>
+            </div>
         </div>
 
         <!-- Options Grid -->
@@ -225,11 +338,57 @@
                 </div>
             </a>
 
+            <a href="employee_tracking.html" class="card-link">
+                <div class="option-card">
+                    <i class="fas fa-map-marked-alt option-icon"></i>
+                    <h3>EMPLOYEE TRACKING</h3>
+                </div>
+            </a>
+
         </div>
     </div>
 
-    <!-- Script ONLY for Logout functionality -->
     <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvjFcKKiu4OMmQckYXMTejdBJh9tC6TjM",
+            authDomain: "sri-vishnu-priya-finance-c591f.firebaseapp.com",
+            databaseURL: "https://sri-vishnu-priya-finance-c591f-default-rtdb.firebaseio.com",
+            projectId: "sri-vishnu-priya-finance-c591f",
+            storageBucket: "sri-vishnu-priya-finance-c591f.firebasestorage.app",
+            messagingSenderId: "184676228358",
+            appId: "1:184676228358:web:c2b32b68debeeadadfd287"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const permRef = db.ref('app_settings/employee_assign_accounts');
+        const toggleEl = document.getElementById('assignPermToggle');
+        const badgeEl = document.getElementById('permStatusBadge');
+
+        function updatePermUI(isAllowed) {
+            toggleEl.checked = isAllowed;
+            if (isAllowed) {
+                badgeEl.innerText = "ON";
+                badgeEl.className = "perm-status on";
+            } else {
+                badgeEl.innerText = "OFF";
+                badgeEl.className = "perm-status off";
+            }
+        }
+
+        // Listen to live permission status
+        permRef.on('value', (snap) => {
+            const isAllowed = snap.val() !== false;
+            updatePermUI(isAllowed);
+        });
+
+        function toggleAssignPermission() {
+            const newVal = toggleEl.checked;
+            permRef.set(newVal).catch((err) => {
+                alert("Error updating permission: " + err.message);
+            });
+        }
+
         function logout() {
             if(confirm("Are you sure you want to logout?")) {
                 window.location.href = "index.html";
