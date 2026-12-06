@@ -104,8 +104,12 @@
             border: 1px solid rgba(255, 255, 255, 0.12);
             padding: 14px 24px;
             border-radius: 16px;
-            margin-bottom: 24px;
+            margin-bottom: 14px;
             gap: 15px;
+        }
+
+        .perm-bar.last-bar {
+            margin-bottom: 24px;
         }
 
         .perm-info {
@@ -177,6 +181,37 @@
         }
         input:checked + .slider:before {
             transform: translateX(24px);
+        }
+
+        /* Report Entry Mode Switcher (OLD / NEW) */
+        .mode-pill-group {
+            display: flex;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 10px;
+            padding: 4px;
+            gap: 6px;
+        }
+        .mode-pill-btn {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+        .mode-pill-btn.active-old {
+            background: linear-gradient(135deg, #f6d365, #fda085);
+            color: #1a202c;
+            box-shadow: 0 4px 12px rgba(253, 160, 133, 0.35);
+        }
+        .mode-pill-btn.active-new {
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 210, 255, 0.35);
         }
 
         /* Options Grid */
@@ -279,6 +314,23 @@
             </div>
         </div>
 
+        <!-- Employee Report Entry Mode Toggle (OLD / NEW) -->
+        <div class="perm-bar last-bar">
+            <div class="perm-info">
+                <i class="fas fa-sliders-h"></i>
+                <div>
+                    <h4>Employee "Report Entry" Mode</h4>
+                    <p>Switch between OLD (Simple) and NEW (Vehicle No, INS, Amount & Regular/Matured Tabs)</p>
+                </div>
+            </div>
+            <div class="perm-controls">
+                <div class="mode-pill-group">
+                    <button type="button" id="btnReportOld" class="mode-pill-btn" onclick="setReportEntryMode('OLD')">OLD</button>
+                    <button type="button" id="btnReportNew" class="mode-pill-btn" onclick="setReportEntryMode('NEW')">NEW</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Options Grid -->
         <div class="options-grid">
             
@@ -361,6 +413,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
+        // 1. Employee Assign Accounts Permission Toggle
         const permRef = db.ref('app_settings/employee_assign_accounts');
         const toggleEl = document.getElementById('assignPermToggle');
         const badgeEl = document.getElementById('permStatusBadge');
@@ -376,7 +429,6 @@
             }
         }
 
-        // Listen to live permission status
         permRef.on('value', (snap) => {
             const isAllowed = snap.val() !== false;
             updatePermUI(isAllowed);
@@ -386,6 +438,27 @@
             const newVal = toggleEl.checked;
             permRef.set(newVal).catch((err) => {
                 alert("Error updating permission: " + err.message);
+            });
+        }
+
+        // 2. Employee Report Entry Mode (OLD / NEW)
+        const reportModeRef = db.ref('app_settings/report_entry_mode');
+        const btnReportOld = document.getElementById('btnReportOld');
+        const btnReportNew = document.getElementById('btnReportNew');
+
+        function updateReportModeUI(mode) {
+            const m = (mode || 'OLD').toUpperCase();
+            btnReportOld.className = 'mode-pill-btn' + (m === 'OLD' ? ' active-old' : '');
+            btnReportNew.className = 'mode-pill-btn' + (m === 'NEW' ? ' active-new' : '');
+        }
+
+        reportModeRef.on('value', (snap) => {
+            updateReportModeUI(snap.val() || 'OLD');
+        });
+
+        function setReportEntryMode(mode) {
+            reportModeRef.set(mode).catch((err) => {
+                alert("Error updating Report Entry mode: " + err.message);
             });
         }
 
