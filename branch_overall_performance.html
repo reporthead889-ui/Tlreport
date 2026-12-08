@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Branch Overall Performance Report</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- FIREBASE DIRECT SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh; color: white; display: flex; flex-direction: column;
+            align-items: center; padding: 25px 15px;
+        }
+
+        .circle { position: fixed; border-radius: 50%; background: linear-gradient(135deg, #00d2ff, #3a7bd5); filter: blur(80px); z-index: 0; pointer-events: none; }
+        .circle1 { width: 300px; height: 300px; top: -50px; left: -50px; opacity: 0.4; }
+        .circle2 { width: 400px; height: 400px; bottom: -100px; right: -50px; opacity: 0.3; }
+
+        .container { position: relative; z-index: 1; width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 20px; }
+
+        /* Search Panel (Screen Only) */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.12); padding: 22px; border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+        }
+        .header { display: flex; align-items: center; margin-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 12px; }
+        .back-btn { color: #00d2ff; font-size: 20px; text-decoration: none; margin-right: 15px; transition: 0.3s; }
+        .back-btn:hover { transform: translateX(-5px); }
+        .header h2 { font-size: 20px; font-weight: 600; }
+
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 14px; }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label { font-size: 11.5px; color: rgba(255,255,255,0.75); font-weight: 500; text-transform: uppercase; }
+        .input-group input, .input-group select {
+            width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: #fff; outline: none; font-size: 14px;
+        }
+        .input-group select {
+            cursor: pointer; appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+        }
+        .input-group select option { background: #1f363d; color: white; }
+        .input-group input:focus, .input-group select:focus { border-color: #00d2ff; }
+
+        /* Status Show/Hide Checkboxes Bar */
+        .status-toggle-box {
+            background: rgba(0, 0, 0, 0.22);
+            border: 1px solid rgba(0, 210, 255, 0.28);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+        .status-toggle-title {
+            font-size: 11px; color: #00d2ff; font-weight: 600;
+            text-transform: uppercase; margin-bottom: 8px; display: block;
+        }
+        .status-checks-wrap {
+            display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+        }
+        .chk-item {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 12.5px; font-weight: 600; color: #f1f5f9;
+            cursor: pointer; user-select: none;
+        }
+        .chk-item.master-chk {
+            background: rgba(0, 210, 255, 0.14);
+            border: 1px solid rgba(0, 210, 255, 0.35);
+            padding: 4px 10px; border-radius: 6px; color: #7dd3fc;
+        }
+        .chk-item input { width: 16px; height: 16px; accent-color: #00d2ff; cursor: pointer; }
+
+        .btn-group { display: flex; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
+        .search-btn, .print-btn {
+            flex: 1; min-width: 150px; padding: 12px; border: none; border-radius: 8px;
+            color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .search-btn { background: linear-gradient(135deg, #00d2ff, #3a7bd5); }
+        .search-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0, 210, 255, 0.3); }
+        .print-btn { background: linear-gradient(135deg, #2ed573, #27ae60); display: none; }
+        .print-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(46, 213, 115, 0.35); }
+
+        /* ================= REPORT SHEET (EXACT NAVY-BLUE DESIGN) ================= */
+        #reportSheet {
+            display: none; background: #ffffff; color: #0b2545;
+            border-radius: 12px; padding: 20px 22px 16px 22px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35); width: 100%;
+        }
+
+        /* 1. Top Angled Banner */
+        .top-banner {
+            display: flex; align-items: stretch; justify-content: space-between;
+            border-radius: 8px; overflow: hidden; margin-bottom: 14px;
+            background: #0c3264; min-height: 52px;
+        }
+        .banner-left {
+            flex: 1; background: #0c3264; color: #ffffff;
+            font-size: 19px; font-weight: 800; letter-spacing: 0.5px;
+            padding: 10px 18px; display: flex; flex-direction: column; justify-content: center; text-transform: uppercase;
+        }
+        .banner-sub { font-size: 10.5px; font-weight: 500; color: #c8def4; margin-top: 2px; }
+        .banner-stripes {
+            width: 44px; background: #ffffff; display: flex; align-items: stretch;
+            justify-content: center; gap: 6px; transform: skewX(-22deg);
+            margin: 0 -10px; z-index: 2; padding: 0 6px;
+        }
+        .banner-stripes span { width: 8px; background: #0c3264; display: block; }
+        .banner-right {
+            width: 165px; background: #1358a8; color: #ffffff;
+            font-size: 19px; font-weight: 800; padding: 10px 16px 10px 22px;
+            display: flex; align-items: center; justify-content: center; letter-spacing: 0.8px;
+        }
+
+        /* 2. Top KPI Cards (Counts Only - No Amounts) */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: 0.75fr 1.4fr 1.4fr;
+            gap: 11px;
+            margin-bottom: 14px;
+        }
+        .kpi-card {
+            border: 1.5px solid #0c3264; border-radius: 8px;
+            overflow: hidden; background: #ffffff;
+            display: flex; flex-direction: column;
+        }
+        .kpi-head {
+            background: #0c3264; color: #ffffff; text-align: center;
+            font-size: 11px; font-weight: 800; padding: 5.5px 6px;
+            letter-spacing: 0.4px; text-transform: uppercase;
+        }
+        .kpi-head.mat-head { background: #92400e; }
+        .kpi-emp-body {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 8px 6px;
+        }
+        .kpi-emp-num { font-size: 26px; font-weight: 800; color: #0c3264; line-height: 1.05; }
+        .kpi-emp-sub { font-size: 10.5px; font-weight: 700; color: #475569; margin-top: 2px; text-transform: uppercase; }
+
+        .kpi-split-body {
+            flex: 1; display: grid; grid-template-columns: repeat(3, 1fr);
+            align-items: center; text-align: center; padding: 8px 4px;
+        }
+        .kpi-stat-col {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-right: 1px solid #cbd5e1; padding: 2px 4px;
+        }
+        .kpi-stat-col:last-child { border-right: none; }
+        .kpi-stat-lbl {
+            font-size: 9.5px; font-weight: 700; color: #475569;
+            text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .kpi-stat-val {
+            font-size: 21px; font-weight: 800; color: #0c3264; line-height: 1.15; margin-top: 2px;
+        }
+        .kpi-stat-val.green { color: #15803d; }
+        .kpi-stat-val.red { color: #b91c1c; }
+
+        .navy-divider { height: 3px; background: #0c3264; border-radius: 2px; margin-bottom: 14px; }
+
+        /* 3. Master Employee Summary Table */
+        .master-table-wrap {
+            border: 1.5px solid #0c3264; border-radius: 8px; overflow: hidden;
+            margin-bottom: 16px;
+        }
+        .master-title {
+            background: #0c3264; color: #ffffff; font-size: 12px; font-weight: 700;
+            padding: 6px 12px; text-transform: uppercase; letter-spacing: 0.4px;
+        }
+        .table-scroll { overflow-x: auto; }
+        .master-table { width: 100%; border-collapse: collapse; }
+        .master-table thead th {
+            background: #e6f0fa; color: #0c3264; font-size: 10.5px; font-weight: 800;
+            padding: 6px 6px; text-transform: uppercase; text-align: center;
+            border-bottom: 1.5px solid #4a6b94; border-right: 1px solid #8fa8c8;
+        }
+        .master-table thead th:last-child { border-right: none; }
+        .master-table tbody td {
+            padding: 6px 8px; font-size: 11.5px; font-weight: 700; color: #0b2545;
+            border-top: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; text-align: center;
+            white-space: nowrap;
+        }
+        .master-table tbody td:first-child { text-align: left; padding-left: 10px; }
+        .master-table tbody td:last-child { border-right: none; }
+        .master-table tbody tr.grand-row td {
+            background: #c8def4; color: #0c3264; font-weight: 800;
+            border-top: 1.5px solid #0c3264;
+        }
+
+        /* 4. Individual Employee Detail Cards */
+        .exec-card {
+            border: 1.5px solid #0c3264; border-radius: 8px; overflow: hidden;
+            margin-bottom: 16px; background: #ffffff; page-break-inside: avoid;
+        }
+        .exec-card-head {
+            background: #0c3264; color: #ffffff; font-size: 13.5px; font-weight: 700;
+            padding: 7px 14px; text-transform: uppercase; letter-spacing: 0.4px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+        }
+        .exec-head-meta {
+            font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.16);
+            padding: 2px 10px; border-radius: 12px; letter-spacing: 0.2px;
+        }
+        .exec-card-body {
+            display: flex; flex-direction: column; gap: 10px; padding: 10px;
+        }
+
+        .sub-table-wrap { border: 1px solid #4a6b94; border-radius: 6px; overflow: hidden; page-break-inside: avoid; }
+        .sub-table-title {
+            background: #c8def4; color: #0c3264; text-align: left;
+            font-size: 11.5px; font-weight: 800; padding: 4.5px 10px;
+            border-bottom: 1px solid #4a6b94; text-transform: uppercase;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+        }
+        .sub-table-title.mat-title { background: #fde68a; color: #713f12; border-bottom-color: #b45309; }
+        .sub-table { width: 100%; border-collapse: collapse; }
+        .sub-table thead th {
+            background: #f1f5f9; color: #0c3264; font-size: 10px; font-weight: 700;
+            padding: 5px 6px; text-align: center;
+            border-bottom: 1px solid #4a6b94; border-right: 1px solid #94a3b8; text-transform: uppercase;
+        }
+        .sub-table thead th:last-child { border-right: none; }
+        .sub-table tbody td {
+            font-size: 11.5px; font-weight: 600; color: #0b2545; padding: 4.5px 7px;
+            text-align: center; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1;
+            white-space: nowrap;
+        }
+        .sub-table tbody td:first-child { text-align: left; padding-left: 10px; font-weight: 700; }
+        .sub-table tbody td:last-child { border-right: none; }
+        .sub-table tbody tr.sub-total-row td {
+            background: #e6f0fa; color: #0c3264; font-weight: 800;
+            border-bottom: none; border-top: 1.5px solid #4a6b94;
+        }
+
+        .txt-green { color: #15803d !important; font-weight: 700; }
+        .txt-red { color: #b91c1c !important; font-weight: 700; }
+        .empty-note { text-align: center; padding: 10px; font-size: 11px; color: #64748b; font-style: italic; }
+
+        /* Separate Status Strips inside Regular & Matured sections */
+        .emp-status-strip {
+            display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+            padding: 6px 10px;
+            background: #f8fafc;
+            border-top: 1px dashed #94a3b8;
+            font-size: 10.5px; font-weight: 700; color: #0f172a;
+        }
+        .emp-status-strip.mat-strip { background: #fffbeb; border-top-color: #d97706; }
+        .strip-tag {
+            font-size: 9.5px; font-weight: 800; color: #475569;
+            text-transform: uppercase; margin-right: 2px;
+        }
+        .st-chip {
+            background: #e2e8f0; color: #0c3264; padding: 2px 8px; border-radius: 4px;
+        }
+        .emp-status-strip.mat-strip .st-chip { background: #fef3c7; color: #78350f; }
+        .st-chip span { color: #15803d; }
+
+        .hidden-el { display: none !important; }
+
+        /* 5. Bottom Decorative Accent Bar */
+        .bottom-accent { display: flex; height: 14px; margin-top: 6px; border-radius: 3px; overflow: hidden; }
+        .bottom-accent-left {
+            flex: 1.4; background: linear-gradient(90deg, #0c3264 0%, #1668c4 100%);
+            transform: skewX(-25deg); margin-left: -10px; margin-right: 10px;
+        }
+        .bottom-accent-right { flex: 1; background: #0c3264; transform: skewX(-25deg); margin-right: -10px; }
+
+        @media (max-width: 720px) {
+            .banner-left, .banner-right { font-size: 13.5px; padding: 8px 10px; }
+            .banner-right { width: 105px; }
+            .kpi-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ================= EXACT A4 PORTRAIT PRINT STYLES ================= */
+        @media print {
+            @page { margin: 7mm; size: A4 portrait; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+            .circle, #searchPanel, .back-btn { display: none !important; }
+            .container { max-width: 100% !important; gap: 0 !important; }
+            #reportSheet {
+                display: block !important; box-shadow: none !important;
+                border-radius: 0 !important; padding: 0 !important; margin: 0 !important;
+            }
+            .kpi-grid { grid-template-columns: 0.75fr 1.4fr 1.4fr !important; gap: 9px !important; }
+            .table-scroll { overflow: visible !important; }
+            .banner-left, .banner-right { font-size: 17px !important; }
+            .kpi-stat-val { font-size: 18px !important; }
+            .kpi-emp-num { font-size: 22px !important; }
+            .master-table thead th, .master-table tbody td { font-size: 10px !important; padding: 4.5px 5px !important; }
+            .sub-table thead th, .sub-table tbody td { font-size: 10px !important; padding: 3.5px 5px !important; }
+            .exec-card { margin-bottom: 12px !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="circle circle1"></div>
+    <div class="circle circle2"></div>
+
+    <div class="container">
+        <!-- Search Panel -->
+        <div class="glass-panel" id="searchPanel">
+            <div class="header">
+                <a href="dashboard.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+                <h2>Branch Overall Performance Report</h2>
+            </div>
+
+            <div class="form-row">
+                <div class="input-group">
+                    <label>Select Month & Year</label>
+                    <input type="month" id="reportMonth" required>
+                </div>
+                <div class="input-group">
+                    <label>Select Branch</label>
+                    <select id="branchSelect" required>
+                        <option value="">Loading Branches...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="input-group">
+                    <label>Work Date From (Optional)</label>
+                    <input type="date" id="fromDate">
+                </div>
+                <div class="input-group">
+                    <label>Work Date To (Optional)</label>
+                    <input type="date" id="toDate">
+                </div>
+            </div>
+
+            <!-- Show / Hide Status Tick Marks -->
+            <div class="status-toggle-box">
+                <span class="status-toggle-title"><i class="fas fa-eye"></i> Status Show / Hide Options (Regular & Matured)</span>
+                <div class="status-checks-wrap">
+                    <label class="chk-item master-chk">
+                        <input type="checkbox" id="chkAllStatus" checked onchange="toggleAllStatuses(this)">
+                        <span>ALL</span>
+                    </label>
+                    <label class="chk-item">
+                        <input type="checkbox" class="st-chk" value="LOCK" checked onchange="applyStatusVisibility()">
+                        <span>LOCK</span>
+                    </label>
+                    <label class="chk-item">
+                        <input type="checkbox" class="st-chk" value="PCR" checked onchange="applyStatusVisibility()">
+                        <span>PCR</span>
+                    </label>
+                    <label class="chk-item">
+                        <input type="checkbox" class="st-chk" value="QR" checked onchange="applyStatusVisibility()">
+                        <span>QR</span>
+                    </label>
+                    <label class="chk-item">
+                        <input type="checkbox" class="st-chk" value="OP" checked onchange="applyStatusVisibility()">
+                        <span>OP</span>
+                    </label>
+                    <label class="chk-item">
+                        <input type="checkbox" class="st-chk" value="SEIZING" checked onchange="applyStatusVisibility()">
+                        <span>SEIZING</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button onclick="generateReport()" class="search-btn" id="searchBtn">
+                    <i class="fas fa-search"></i> Search Branch Report
+                </button>
+                <button onclick="window.print()" class="print-btn" id="printBtn">
+                    <i class="fas fa-print"></i> Print / Save PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- PRINTABLE REPORT SHEET -->
+        <div id="reportSheet">
+            <div class="top-banner">
+                <div class="banner-left">
+                    <div id="bannerBranchTitle">BRANCH OVERALL PERFORMANCE REPORT</div>
+                    <div class="banner-sub" id="bannerSub">FULL MONTH SUMMARY</div>
+                </div>
+                <div class="banner-stripes"><span></span><span></span></div>
+                <div class="banner-right" id="bannerMonthYear">MM/YYYY</div>
+            </div>
+
+            <!-- Top Cards: Only Counts (No Amounts) -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-head">EMPLOYEES</div>
+                    <div class="kpi-emp-body">
+                        <div class="kpi-emp-num" id="kpiEmp">00</div>
+                        <div class="kpi-emp-sub" id="kpiBranchLabel">BRANCH</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-head">REGULAR ACCOUNTS</div>
+                    <div class="kpi-split-body">
+                        <div class="kpi-stat-col">
+                            <span class="kpi-stat-lbl">TOTAL</span>
+                            <span class="kpi-stat-val" id="kpiRegTotal">0</span>
+                        </div>
+                        <div class="kpi-stat-col">
+                            <span class="kpi-stat-lbl">COMPLETED</span>
+                            <span class="kpi-stat-val green" id="kpiRegComp">0</span>
+                        </div>
+                        <div class="kpi-stat-col">
+                            <span class="kpi-stat-lbl">PENDING</span>
+                            <span class="kpi-stat-val red" id="kpiRegPend">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-head mat-head">MATURED ACCOUNTS</div>
+                    <div class="kpi-split-body">
+                        <div class="kpi-stat-col">
+                            <span class="kpi-stat-lbl">TOTAL</span>
+                            <span class="kpi-stat-val" id="kpiMatTotal">0</span>
+                        </div>
+                        <div class="kpi-stat-col">
+                            <span class="kpi-stat-lbl">COLLECTED</span>
+                            <span class="kpi-stat-val green" id="kpiMatColl">0</span>
+                        </div>
+                        <div class="kpi-stat-col">
+                            <span class="kpi-stat-lbl">PENDING</span>
+                            <span class="kpi-stat-val red" id="kpiMatPend">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="navy-divider"></div>
+
+            <!-- Master Summary Table -->
+            <div class="master-table-wrap">
+                <div class="master-title">OVERALL BRANCH EMPLOYEES SUMMARY</div>
+                <div class="table-scroll">
+                    <table class="master-table">
+                        <thead>
+                            <tr>
+                                <th>EMPLOYEE</th>
+                                <th>GIVEN A/C</th>
+                                <th>COMPLETED A/C</th>
+                                <th>BALANCE A/C</th>
+                                <th>GIVEN AMT (₹)</th>
+                                <th>COLLECTED AMT (₹)</th>
+                                <th>BALANCE AMT (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="masterSummaryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Individual Employee Detailed Performance Cards -->
+            <div id="execDetailsContainer"></div>
+
+            <div class="bottom-accent">
+                <div class="bottom-accent-left"></div>
+                <div class="bottom-accent-right"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const now = new Date();
+        document.getElementById('reportMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvjFcKKiu4OMmQckYXMTejdBJh9tC6TjM",
+            authDomain: "sri-vishnu-priya-finance-c591f.firebaseapp.com",
+            databaseURL: "https://sri-vishnu-priya-finance-c591f-default-rtdb.firebaseio.com",
+            projectId: "sri-vishnu-priya-finance-c591f",
+            storageBucket: "sri-vishnu-priya-finance-c591f.firebasestorage.app",
+            messagingSenderId: "184676228358",
+            appId: "1:184676228358:web:c2b32b68debeeadadfd287"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // Fetch Branches
+        db.ref('branches').on('value', (snapshot) => {
+            const branchSelect = document.getElementById('branchSelect');
+            branchSelect.innerHTML = '<option value="">-- Select Branch --</option>';
+            const data = snapshot.val();
+            if (data) {
+                Object.values(data)
+                    .map(b => b.branchName)
+                    .filter(Boolean)
+                    .sort()
+                    .forEach(name => {
+                        branchSelect.innerHTML += `<option value="${name}">${name}</option>`;
+                    });
+            }
+        });
+
+        function toggleAllStatuses(masterEl) {
+            document.querySelectorAll('.st-chk').forEach(cb => {
+                cb.checked = masterEl.checked;
+            });
+            applyStatusVisibility();
+        }
+
+        function applyStatusVisibility() {
+            const chks = Array.from(document.querySelectorAll('.st-chk'));
+            const activeSet = new Set(chks.filter(c => c.checked).map(c => c.value));
+
+            // Sync master checkbox state
+            const master = document.getElementById('chkAllStatus');
+            master.checked = activeSet.size === chks.length;
+
+            // Show/hide each status chip & auto-hide empty strips
+            document.querySelectorAll('.emp-status-strip').forEach(strip => {
+                let visibleCount = 0;
+                strip.querySelectorAll('.st-chip').forEach(chip => {
+                    const st = chip.dataset.status;
+                    const showChip = activeSet.has(st) || (!['LOCK', 'PCR', 'QR', 'OP', 'SEIZING'].includes(st) && activeSet.size > 0);
+                    chip.classList.toggle('hidden-el', !showChip);
+                    if (showChip) visibleCount++;
+                });
+                strip.classList.toggle('hidden-el', visibleCount === 0);
+            });
+        }
+
+        function createEmptyStatuses() {
+            return {
+                'LOCK': { cnt: 0, amt: 0 },
+                'PCR': { cnt: 0, amt: 0 },
+                'QR': { cnt: 0, amt: 0 },
+                'OP': { cnt: 0, amt: 0 },
+                'SEIZING': { cnt: 0, amt: 0 }
+            };
+        }
+
+        function buildStatusStripHtml(statusObj, labelText, extraClass = '') {
+            const chips = Object.keys(statusObj)
+                .map(st => `<span class="st-chip" data-status="${escapeHtml(st)}">${escapeHtml(st)}: ${statusObj[st].cnt} (<span>${fmtRs(statusObj[st].amt)}</span>)</span>`)
+                .join('');
+            return `<div class="emp-status-strip ${extraClass}"><span class="strip-tag">${labelText}:</span>${chips}</div>`;
+        }
+
+        function fmtRs(amount) {
+            const num = Math.round(parseFloat(amount) || 0);
+            return '₹' + num.toLocaleString('en-IN');
+        }
+
+        function fmtDateSlash(d) {
+            if (!d) return '';
+            const p = d.split('-');
+            return `${p[2]}/${p[1]}/${p[0]}`;
+        }
+
+        function sortInsKeys(a, b) {
+            const numA = parseFloat(a) || 0;
+            const numB = parseFloat(b) || 0;
+            if (numA !== numB) return numA - numB;
+            return (String(a).includes('+') ? 1 : 0) - (String(b).includes('+') ? 1 : 0);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function generateReport() {
+            const monthVal = document.getElementById('reportMonth').value;
+            const branch = document.getElementById('branchSelect').value;
+            const fromDate = document.getElementById('fromDate').value;
+            const toDate = document.getElementById('toDate').value;
+
+            if (!monthVal || !branch) return alert("Please select both Month and Branch!");
+            if (fromDate && toDate && fromDate > toDate) return alert("From Date cannot be after To Date!");
+
+            const [y, m] = monthVal.split('-');
+            const monthLabel = `${m}/${y}`;
+            const searchBtn = document.getElementById('searchBtn');
+            searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+
+            db.ref('assigned_accounts').once('value').then((snapshot) => {
+                const data = snapshot.val();
+                const execData = {};
+
+                if (data) {
+                    for (let key in data) {
+                        const item = data[key];
+                        if (!item || item.branch !== branch || !item.date || !item.date.startsWith(monthVal)) continue;
+
+                        const exec = String(item.executive || 'UNKNOWN').trim().toUpperCase();
+                        if (!execData[exec]) {
+                            execData[exec] = {
+                                regular: {},
+                                matured: {},
+                                regGivenCnt: 0, regCompCnt: 0, regGivenAmt: 0, regCollAmt: 0,
+                                matGivenCnt: 0, matCompCnt: 0, matGivenAmt: 0, matCollAmt: 0,
+                                regStatuses: createEmptyStatuses(),
+                                matStatuses: createEmptyStatuses()
+                            };
+                        }
+
+                        const info = execData[exec];
+                        const givenAmt = parseFloat(item.amount) || 0;
+                        const rawSt = String(item.status || 'Pending').trim().toUpperCase();
+                        let isCompleted = rawSt !== '' && rawSt !== 'PENDING';
+
+                        if (isCompleted && (fromDate || toDate)) {
+                            const uDate = item.updatedDate || '';
+                            if ((fromDate && uDate < fromDate) || (toDate && uDate > toDate)) {
+                                isCompleted = false;
+                            }
+                        }
+
+                        const collAmt = isCompleted ? (parseFloat(item.collectedAmount) || 0) : 0;
+
+                        if (item.type === 'MATURED') {
+                            const yrKey = String(item.maturedYear || 'N/A');
+                            if (!info.matured[yrKey]) {
+                                info.matured[yrKey] = { givenCnt: 0, compCnt: 0, givenAmt: 0, collAmt: 0 };
+                            }
+                            info.matured[yrKey].givenCnt += 1;
+                            info.matured[yrKey].givenAmt += givenAmt;
+                            info.matGivenCnt += 1;
+                            info.matGivenAmt += givenAmt;
+                            if (isCompleted) {
+                                info.matured[yrKey].compCnt += 1;
+                                info.matured[yrKey].collAmt += collAmt;
+                                info.matCompCnt += 1;
+                                info.matCollAmt += collAmt;
+
+                                if (!info.matStatuses[rawSt]) info.matStatuses[rawSt] = { cnt: 0, amt: 0 };
+                                info.matStatuses[rawSt].cnt += 1;
+                                info.matStatuses[rawSt].amt += collAmt;
+                            }
+                        } else {
+                            const insKey = String(item.ins || '-') + ' INS';
+                            if (!info.regular[insKey]) {
+                                info.regular[insKey] = { givenCnt: 0, compCnt: 0, givenAmt: 0, collAmt: 0 };
+                            }
+                            info.regular[insKey].givenCnt += 1;
+                            info.regular[insKey].givenAmt += givenAmt;
+                            info.regGivenCnt += 1;
+                            info.regGivenAmt += givenAmt;
+                            if (isCompleted) {
+                                info.regular[insKey].compCnt += 1;
+                                info.regular[insKey].collAmt += collAmt;
+                                info.regCompCnt += 1;
+                                info.regCollAmt += collAmt;
+
+                                if (!info.regStatuses[rawSt]) info.regStatuses[rawSt] = { cnt: 0, amt: 0 };
+                                info.regStatuses[rawSt].cnt += 1;
+                                info.regStatuses[rawSt].amt += collAmt;
+                            }
+                        }
+                    }
+                }
+
+                const execNames = Object.keys(execData).sort();
+                if (execNames.length === 0) {
+                    document.getElementById('reportSheet').style.display = 'none';
+                    document.getElementById('printBtn').style.display = 'none';
+                    searchBtn.innerHTML = '<i class="fas fa-search"></i> Search Branch Report';
+                    return alert(`No data found for ${branch} in ${monthLabel}`);
+                }
+
+                // Header
+                document.getElementById('bannerBranchTitle').innerText = `${branch.toUpperCase()} BRANCH PERFORMANCE REPORT`;
+                document.getElementById('bannerMonthYear').innerText = monthLabel;
+                document.getElementById('bannerSub').innerText = (fromDate || toDate)
+                    ? `WORK DATE FILTER: ${fromDate ? fmtDateSlash(fromDate) : 'START'} TO ${toDate ? fmtDateSlash(toDate) : 'END'}`
+                    : 'OVERALL EMPLOYEE-WISE REGULAR & MATURED PERFORMANCE';
+                document.title = `${branch.toUpperCase()} OVERALL PERFORMANCE REPORT (${monthLabel})`;
+
+                let brRegTotal = 0, brRegComp = 0;
+                let brMatTotal = 0, brMatColl = 0;
+                let brGivenCnt = 0, brCompCnt = 0, brGivenAmt = 0, brCollAmt = 0;
+                let masterHtml = '';
+                let detailsHtml = '';
+
+                execNames.forEach(execName => {
+                    const info = execData[execName];
+                    const empGivenCnt = info.regGivenCnt + info.matGivenCnt;
+                    const empCompCnt = info.regCompCnt + info.matCompCnt;
+                    const empBalCnt = empGivenCnt - empCompCnt;
+
+                    const empGivenAmt = info.regGivenAmt + info.matGivenAmt;
+                    const empCollAmt = info.regCollAmt + info.matCollAmt;
+                    const empBalAmt = Math.max(0, empGivenAmt - empCollAmt);
+
+                    brRegTotal += info.regGivenCnt;
+                    brRegComp += info.regCompCnt;
+                    brMatTotal += info.matGivenCnt;
+                    brMatColl += info.matCompCnt;
+
+                    brGivenCnt += empGivenCnt;
+                    brCompCnt += empCompCnt;
+                    brGivenAmt += empGivenAmt;
+                    brCollAmt += empCollAmt;
+
+                    masterHtml += `
+                        <tr>
+                            <td>${escapeHtml(execName)}</td>
+                            <td>${empGivenCnt}</td>
+                            <td class="txt-green">${empCompCnt}</td>
+                            <td class="txt-red">${empBalCnt}</td>
+                            <td>${fmtRs(empGivenAmt)}</td>
+                            <td class="txt-green">${fmtRs(empCollAmt)}</td>
+                            <td class="txt-red">${fmtRs(empBalAmt)}</td>
+                        </tr>
+                    `;
+
+                    // 1. Regular Sub-Table + Regular Separate Status Strip
+                    const regKeys = Object.keys(info.regular).sort(sortInsKeys);
+                    let regHtml = `
+                        <div class="sub-table-wrap">
+                            <div class="sub-table-title">
+                                <span>REGULAR ACCOUNTS</span>
+                                <span>GIVEN: ${info.regGivenCnt} | COMPLETED: ${info.regCompCnt} | PENDING: ${info.regGivenCnt - info.regCompCnt}</span>
+                            </div>`;
+                    if (regKeys.length > 0) {
+                        regHtml += `
+                            <div class="table-scroll">
+                                <table class="sub-table">
+                                    <thead>
+                                        <tr>
+                                            <th>INS</th>
+                                            <th>GIVEN A/C</th>
+                                            <th>COMPLETED A/C</th>
+                                            <th>BALANCE A/C</th>
+                                            <th>GIVEN AMT</th>
+                                            <th>COLLECTED AMT</th>
+                                            <th>BALANCE AMT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                        regKeys.forEach(ins => {
+                            const r = info.regular[ins];
+                            const balCnt = r.givenCnt - r.compCnt;
+                            const balAmt = Math.max(0, r.givenAmt - r.collAmt);
+                            regHtml += `
+                                <tr>
+                                    <td>${escapeHtml(ins)}</td>
+                                    <td>${r.givenCnt}</td>
+                                    <td class="txt-green">${r.compCnt}</td>
+                                    <td class="txt-red">${balCnt}</td>
+                                    <td>${fmtRs(r.givenAmt)}</td>
+                                    <td class="txt-green">${fmtRs(r.collAmt)}</td>
+                                    <td class="txt-red">${fmtRs(balAmt)}</td>
+                                </tr>`;
+                        });
+                        regHtml += `
+                                        <tr class="sub-total-row">
+                                            <td>REGULAR TOTAL</td>
+                                            <td>${info.regGivenCnt}</td>
+                                            <td>${info.regCompCnt}</td>
+                                            <td>${info.regGivenCnt - info.regCompCnt}</td>
+                                            <td>${fmtRs(info.regGivenAmt)}</td>
+                                            <td>${fmtRs(info.regCollAmt)}</td>
+                                            <td>${fmtRs(Math.max(0, info.regGivenAmt - info.regCollAmt))}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            ${buildStatusStripHtml(info.regStatuses, 'REGULAR STATUS')}`;
+                    } else {
+                        regHtml += `<div class="empty-note">No Regular Accounts Assigned</div>`;
+                    }
+                    regHtml += `</div>`;
+
+                    // 2. Matured Sub-Table + Matured Separate Status Strip
+                    const matKeys = Object.keys(info.matured).sort();
+                    let matHtml = `
+                        <div class="sub-table-wrap">
+                            <div class="sub-table-title mat-title">
+                                <span>MATURED ACCOUNTS</span>
+                                <span>GIVEN: ${info.matGivenCnt} | COLLECTED: ${info.matCompCnt} | PENDING: ${info.matGivenCnt - info.matCompCnt}</span>
+                            </div>`;
+                    if (matKeys.length > 0) {
+                        matHtml += `
+                            <div class="table-scroll">
+                                <table class="sub-table">
+                                    <thead>
+                                        <tr>
+                                            <th>YEAR</th>
+                                            <th>GIVEN A/C</th>
+                                            <th>COLLECTED A/C</th>
+                                            <th>BALANCE A/C</th>
+                                            <th>GIVEN AMT</th>
+                                            <th>COLLECTED AMT</th>
+                                            <th>BALANCE AMT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                        matKeys.forEach(yr => {
+                            const mv = info.matured[yr];
+                            const balCnt = mv.givenCnt - mv.compCnt;
+                            const balAmt = Math.max(0, mv.givenAmt - mv.collAmt);
+                            matHtml += `
+                                <tr>
+                                    <td>${escapeHtml(yr)}</td>
+                                    <td>${mv.givenCnt}</td>
+                                    <td class="txt-green">${mv.compCnt}</td>
+                                    <td class="txt-red">${balCnt}</td>
+                                    <td>${fmtRs(mv.givenAmt)}</td>
+                                    <td class="txt-green">${fmtRs(mv.collAmt)}</td>
+                                    <td class="txt-red">${fmtRs(balAmt)}</td>
+                                </tr>`;
+                        });
+                        matHtml += `
+                                        <tr class="sub-total-row">
+                                            <td>MATURED TOTAL</td>
+                                            <td>${info.matGivenCnt}</td>
+                                            <td>${info.matCompCnt}</td>
+                                            <td>${info.matGivenCnt - info.matCompCnt}</td>
+                                            <td>${fmtRs(info.matGivenAmt)}</td>
+                                            <td>${fmtRs(info.matCollAmt)}</td>
+                                            <td>${fmtRs(Math.max(0, info.matGivenAmt - info.matCollAmt))}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            ${buildStatusStripHtml(info.matStatuses, 'MATURED STATUS', 'mat-strip')}`;
+                    } else {
+                        matHtml += `<div class="empty-note">No Matured Accounts Assigned</div>`;
+                    }
+                    matHtml += `</div>`;
+
+                    detailsHtml += `
+                        <div class="exec-card">
+                            <div class="exec-card-head">
+                                <span>${escapeHtml(execName)}</span>
+                                <span class="exec-head-meta">TOTAL: ${empGivenCnt} | DONE: ${empCompCnt} | BAL: ${empBalCnt} | COLL: ${fmtRs(empCollAmt)}</span>
+                            </div>
+                            <div class="exec-card-body">
+                                ${regHtml}
+                                ${matHtml}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                const brBalCnt = brGivenCnt - brCompCnt;
+                const brBalAmt = Math.max(0, brGivenAmt - brCollAmt);
+
+                masterHtml += `
+                    <tr class="grand-row">
+                        <td>BRANCH GRAND TOTAL</td>
+                        <td>${brGivenCnt}</td>
+                        <td>${brCompCnt}</td>
+                        <td>${brBalCnt}</td>
+                        <td>${fmtRs(brGivenAmt)}</td>
+                        <td>${fmtRs(brCollAmt)}</td>
+                        <td>${fmtRs(brBalAmt)}</td>
+                    </tr>
+                `;
+
+                // Populate Top Cards (Counts Only - No Amounts)
+                document.getElementById('kpiEmp').innerText = String(execNames.length).padStart(2, '0');
+                document.getElementById('kpiBranchLabel').innerText = branch.toUpperCase();
+
+                document.getElementById('kpiRegTotal').innerText = brRegTotal;
+                document.getElementById('kpiRegComp').innerText = brRegComp;
+                document.getElementById('kpiRegPend').innerText = brRegTotal - brRegComp;
+
+                document.getElementById('kpiMatTotal').innerText = brMatTotal;
+                document.getElementById('kpiMatColl').innerText = brMatColl;
+                document.getElementById('kpiMatPend').innerText = brMatTotal - brMatColl;
+
+                document.getElementById('masterSummaryBody').innerHTML = masterHtml;
+                document.getElementById('execDetailsContainer').innerHTML = detailsHtml;
+
+                applyStatusVisibility();
+                document.getElementById('reportSheet').style.display = 'block';
+                document.getElementById('printBtn').style.display = 'block';
+                searchBtn.innerHTML = '<i class="fas fa-search"></i> Search Branch Report';
+            }).catch(error => {
+                alert("Error fetching data: " + error.message);
+                searchBtn.innerHTML = '<i class="fas fa-search"></i> Search Branch Report';
+            });
+        }
+    </script>
+</body>
+</html>
